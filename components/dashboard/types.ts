@@ -9,7 +9,6 @@ export type Patient = {
   status: string;
   age: number | null;
   phone: string | null;
-  lineId: string | null;
   procedure: string | null;
   dischargeDate: string | null;
   dischargeDay: number | null;
@@ -38,6 +37,10 @@ export type Assessment = {
 };
 
 export type Issue = {
+  patientAge?: number | null;
+  patientPhone?: string | null;
+  patientProcedure?: string | null;
+  patientDischargeDate?: string | null;
   id: string;
   patientId: string;
   lineUserId: string;

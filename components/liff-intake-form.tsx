@@ -117,7 +117,11 @@ export function LiffIntakeForm({ mode, liffId }: { mode: Mode; liffId: string })
       {isProfile ? <>
         <label className="field-label">ชื่อ–นามสกุลผู้ป่วย *<input name="name" required maxLength={120} autoComplete="name" placeholder="เช่น ประวิทย์ จันทร์ดวง"/></label>
         <div className="field-grid"><label className="field-label">อายุ (ปี) *<input name="age" required type="number" min="1" max="120" inputMode="numeric"/></label><label className="field-label">เบอร์โทรศัพท์ *<input name="phone" required type="text" maxLength={10} inputMode="numeric" autoComplete="tel-national" pattern="[0-9]{1,10}" onInput={(event) => { event.currentTarget.value = event.currentTarget.value.replace(/\D/g, '').slice(0, 10); }} placeholder="เช่น 0812345678"/></label></div>
-        <label className="field-label">LINE ID *<input name="lineId" required maxLength={80} autoCapitalize="none" spellCheck={false} placeholder="กรอก LINE ID สำหรับติดต่อ"/></label>
+        <fieldset className="profile-care-fields">
+          <legend>ข้อมูลการรักษา (ถ้าทราบ)</legend>
+          <label className="field-label">การผ่าตัดหรือการรักษาที่ได้รับ<input name="procedure" maxLength={120} placeholder="กรอกตามใบสรุปการรักษา"/></label>
+          <label className="field-label">วันที่กลับบ้านจากโรงพยาบาล<input name="dischargeDate" type="date"/></label>
+        </fieldset>
       </> : <>
         <label className="field-label">หัวข้อปัญหา *<input name="subject" required maxLength={120} placeholder="เช่น สายหลวม มีเลือดออก หรือสอบถามการดูแล"/></label>
         <div className="field-grid"><label className="field-label">ประเภทปัญหา *<select name="category" required defaultValue=""><option value="" disabled>เลือกประเภท</option>{REPORT_CATEGORIES.map((category) => <option key={category}>{category}</option>)}</select></label><label className="field-label">เริ่มพบปัญหาเมื่อไร *<select name="onset" required defaultValue=""><option value="" disabled>เลือกช่วงเวลา</option><option>ภายใน 1 ชั่วโมง</option><option>1–6 ชั่วโมง</option><option>มากกว่า 6 ชั่วโมง</option><option>มากกว่า 1 วัน</option></select></label></div>

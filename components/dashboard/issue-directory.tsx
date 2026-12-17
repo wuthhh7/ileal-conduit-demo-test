@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import {
   CheckCircle2,
-  Clock3,
   MessageCircleReply,
   Search,
   Send,
@@ -264,22 +263,39 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
                   {activeIssue === issue.id && (
                     <tr id={`issue-details-${issue.id}`} className={styles.issueExpandedRow}>
                       <td colSpan={5}>
-                        <div className={styles.issueBody}>
-                          <p>{issueStatusLabel[issue.status]} · เรื่อง #{issue.id}</p>
-                          <h2>{issue.subject}</h2>
-                          <div className={styles.issueDetail}>{issue.detail}</div>
-                          {issue.onset && (
-                            <span className={styles.issueOnset}>
-                              <Clock3 />
-                              เริ่มพบ: {issue.onset}
-                            </span>
-                          )}
-                          {issue.imageData && (
-                            <IssueAttachment
-                              src={issue.imageData}
-                              alt="รูปประกอบจากผู้ป่วย"
-                            />
-                          )}
+                        <div className={styles.issueReviewContext}>
+                          <div className={styles.issueBody}>
+                            <p>{issueStatusLabel[issue.status]} · เรื่อง #{issue.id}</p>
+                            <h2>{issue.subject}</h2>
+                            <dl className={styles.issueReviewFacts}>
+                              <div><dt>ประเภทปัญหา</dt><dd>{issue.category || 'ยังไม่ระบุ'}</dd></div>
+                              <div><dt>เริ่มพบปัญหา</dt><dd>{issue.onset || 'ยังไม่ระบุ'}</dd></div>
+                              <div><dt>วันที่แจ้ง</dt><dd>{thaiDate(issue.createdAt)}</dd></div>
+                            </dl>
+                            <h3>ข้อความจากผู้ป่วย</h3>
+                            <div className={styles.issueDetail}>{issue.detail || 'ไม่มีข้อความเพิ่มเติม'}</div>
+                            {issue.imageData && (
+                              <IssueAttachment
+                                src={issue.imageData}
+                                alt="รูปประกอบจากผู้ป่วย"
+                              />
+                            )}
+                          </div>
+                          <aside className={styles.issueReviewPatient} aria-label="ประวัติผู้ป่วย">
+                            <h3>ประวัติผู้ป่วย</h3>
+                            <Link className={styles.issuePatientLink} href={`/dashboard/patients/${issue.patientId}`}>
+                              {issue.displayName}
+                            </Link>
+                            <dl className={styles.issueReviewFacts}>
+                              <div><dt>อายุ</dt><dd>{issue.patientAge ? `${issue.patientAge} ปี` : 'ยังไม่ระบุ'}</dd></div>
+                              <div><dt>เบอร์โทรศัพท์</dt><dd>{issue.patientPhone || 'ยังไม่ระบุ'}</dd></div>
+                              <div><dt>การผ่าตัดหรือการรักษา</dt><dd>{issue.patientProcedure || 'ยังไม่ระบุ'}</dd></div>
+                              <div><dt>วันที่กลับบ้าน</dt><dd>{thaiDate(issue.patientDischargeDate ?? null)}</dd></div>
+                            </dl>
+                            <Link className={styles.issueReviewHistoryLink} href={`/dashboard/patients/${issue.patientId}`}>
+                              ดูประวัติการแจ้งปัญหาทั้งหมด →
+                            </Link>
+                          </aside>
                         </div>
                         {unanswered && (
                           <form

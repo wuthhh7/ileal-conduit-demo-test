@@ -42,7 +42,8 @@ export function PatientDetail({ patientId }: { patientId: string }) {
           <div><dt>ชื่อ–นามสกุล</dt><dd>{data.patient.displayName || 'ยังไม่ได้กรอก'}</dd></div>
           <div><dt>อายุ</dt><dd>{data.patient.age ? `${data.patient.age} ปี` : 'ยังไม่ได้กรอก'}</dd></div>
           <div><dt>เบอร์โทรศัพท์</dt><dd>{data.patient.phone || 'ยังไม่ได้กรอก'}</dd></div>
-          <div><dt>LINE ID</dt><dd>{data.patient.lineId || 'ยังไม่ได้กรอก'}</dd></div>
+          <div><dt>การผ่าตัดหรือการรักษา</dt><dd>{data.patient.procedure || 'ยังไม่ได้กรอก'}</dd></div>
+          <div><dt>วันที่กลับบ้าน</dt><dd>{thaiDate(data.patient.dischargeDate)}</dd></div>
         </dl>
       </section>
       <section className={styles.issueHistoryPanel}>

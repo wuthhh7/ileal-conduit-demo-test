@@ -129,11 +129,11 @@ export async function POST(request: Request) {
     const name = text(body.data, 'name');
     const age = Number(text(body.data, 'age'));
     const phone = text(body.data, 'phone');
-    const lineId = text(body.data, 'lineId');
+    const procedure = text(body.data, 'procedure').slice(0, 120);
+    const dischargeDate = text(body.data, 'dischargeDate');
     const normalizedPhone = phone;
     if (
       !name ||
-      !lineId ||
       !Number.isInteger(age) ||
       age < 1 ||
       age > 120 ||
@@ -144,17 +144,28 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    const summary = `ส่งแบบฟอร์มประวัติ\nชื่อ–นามสกุล: ${name}\nอายุ: ${age} ปี\nเบอร์โทรศัพท์: ${phone}\nLINE ID: ${lineId}`;
+    if (dischargeDate) {
+      const parsed = new Date(dischargeDate);
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(dischargeDate) ||
+        Number.isNaN(parsed.getTime()) ||
+        parsed.toISOString().slice(0, 10) !== dischargeDate
+      ) {
+        return Response.json({ error: 'กรุณาตรวจสอบวันที่กลับบ้าน' }, { status: 400 });
+      }
+    }
+    const summary = `ส่งแบบฟอร์มประวัติ\nชื่อ–นามสกุล: ${name}\nอายุ: ${age} ปี\nเบอร์โทรศัพท์: ${phone}`;
     const reply = profileConfirmationLineMessage();
     await db
       .prepare(
-        `update patients set display_name = ?, age = ?, phone = ?, line_id = ?, procedure = null, discharge_date = null, discharge_day = null, intake_field = null, updated_at = ? where id = ?`,
+        `update patients set display_name = ?, age = ?, phone = ?, procedure = coalesce(?, procedure), discharge_date = coalesce(?, discharge_date), intake_field = null, updated_at = ? where id = ?`,
       )
       .bind(
         name.slice(0, 120),
         age,
         phone.slice(0, 10),
-        lineId.slice(0, 80),
+        procedure || null,
+        dischargeDate || null,
         patient.now,
         patient.id,
       )

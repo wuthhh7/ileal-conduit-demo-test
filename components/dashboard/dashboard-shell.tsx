@@ -34,13 +34,13 @@ const nav = [
   },
   {
     href: '/dashboard/issues/unanswered',
-    label: 'เรื่องที่ยังไม่ตอบกลับ',
+    label: 'แจ้งปัญหา',
     icon: MessageSquareWarning,
     group: 'ปัญหา',
   },
   {
     href: '/dashboard/issues/answered',
-    label: 'เรื่องที่ตอบกลับแล้ว',
+    label: 'ประวัติการแจ้งปัญหา',
     icon: MessageSquareCheck,
     group: 'ปัญหา',
   },

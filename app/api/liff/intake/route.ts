@@ -17,7 +17,7 @@ type LineProfile = {
   pictureUrl?: string;
 };
 type IntakeBody = {
-  kind?: 'profile' | 'report' | 'symptom';
+  kind?: 'profile' | 'report' | 'symptom' | 'profile-status';
   accessToken?: string;
   data?: Record<string, unknown>;
 };
@@ -119,6 +119,22 @@ export async function POST(request: Request) {
     );
 
   const db = getD1();
+  if (body.kind === 'profile-status' || body.kind === 'report' || body.kind === 'symptom') {
+    const profile = await db
+      .prepare('select age from patients where line_user_id = ?')
+      .bind(lineProfile.userId)
+      .first<{ age: number | null }>();
+    const profileComplete = typeof profile?.age === 'number' && profile.age > 0;
+
+    if (body.kind === 'profile-status') return Response.json({ profileComplete });
+    if (!profileComplete) {
+      return Response.json(
+        { code: 'PROFILE_REQUIRED', error: 'กรุณากรอกประวัติผู้ป่วยก่อนแจ้งปัญหา' },
+        { status: 403 },
+      );
+    }
+  }
+
   const patient = await ensurePatient(
     lineProfile.userId,
     lineProfile.displayName,

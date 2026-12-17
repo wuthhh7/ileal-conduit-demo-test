@@ -28,6 +28,8 @@ export function PatientDirectory() {
     const normalized = query.trim().toLocaleLowerCase('th');
     const issues = data?.issues || [];
     return (data?.patients || [])
+      // LINE events create patient records before the profile form saves the required age.
+      .filter((patient) => typeof patient.age === 'number' && patient.age > 0)
       .map((patient) => {
         const patientIssues = issues.filter(
           (issue) => issue.patientId === patient.id,
@@ -182,7 +184,6 @@ function PatientRow({
           />
           <div>
             <b>{patient.displayName}</b>
-            <small>อัปเดต {thaiDate(patient.updatedAt)}</small>
           </div>
         </div>
       </th>

@@ -152,11 +152,11 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
     urgencyFilter !== 'all';
   const pageCopy = unanswered
     ? {
-        title: 'เรื่องที่ยังไม่ตอบกลับ',
+        title: 'แจ้งปัญหา',
         description: 'รวมทุกเรื่องที่ผู้ป่วยแจ้งและยังรอคำตอบจากพยาบาล',
       }
     : {
-        title: 'เรื่องที่ตอบกลับแล้ว',
+        title: 'ประวัติการแจ้งปัญหา',
         description: 'ประวัติเรื่องที่พยาบาลตอบกลับทาง LINE เรียบร้อยแล้ว',
       };
   return (

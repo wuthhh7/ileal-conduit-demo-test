@@ -54,6 +54,7 @@ export function LiffIntakeForm({ mode, liffId }: { mode: Mode; liffId: string })
   const [accessToken, setAccessToken] = useState('');
   const [lineName, setLineName] = useState('');
   const [loading, setLoading] = useState(true);
+  const [profileComplete, setProfileComplete] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [attachment, setAttachment] = useState<Attachment | null>(null);
@@ -62,8 +63,18 @@ export function LiffIntakeForm({ mode, liffId }: { mode: Mode; liffId: string })
 
   useEffect(() => {
     initializeLiff(liffId)
-      .then((session) => {
+      .then(async (session) => {
         if (!session) return;
+        if (mode === 'report') {
+          const response = await fetch('/api/liff/intake', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ kind: 'profile-status', accessToken: session.accessToken, data: {} }),
+          });
+          const status = await response.json();
+          if (!response.ok) throw new Error(status.error || 'ตรวจสอบประวัติไม่สำเร็จ');
+          setProfileComplete(status.profileComplete === true);
+        }
         setAccessToken(session.accessToken);
         setLineName(session.profile.displayName);
         setLoading(false);
@@ -72,7 +83,7 @@ export function LiffIntakeForm({ mode, liffId }: { mode: Mode; liffId: string })
         setError(cause instanceof Error ? cause.message : 'เปิด LIFF ไม่สำเร็จ');
         setLoading(false);
       });
-  }, [liffId]);
+  }, [liffId, mode]);
 
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,6 +100,7 @@ export function LiffIntakeForm({ mode, liffId }: { mode: Mode; liffId: string })
     });
     const body = await response.json().catch(() => ({}));
     if (response.ok) setResult(body);
+    else if (body.code === 'PROFILE_REQUIRED') setProfileComplete(false);
     else setError(body.error || 'บันทึกข้อมูลไม่สำเร็จ');
     setSending(false);
   }
@@ -110,6 +122,15 @@ export function LiffIntakeForm({ mode, liffId }: { mode: Mode; liffId: string })
   }
 
   const isProfile = mode === 'profile';
+  if (!loading && (!accessToken || (!isProfile && !profileComplete))) {
+    return <main className="form-page intake-page"><section className="form-shell">
+      <header><h1>{isProfile ? 'กรอกประวัติผู้ป่วย' : 'แจ้งปัญหาที่พบ'}</h1></header>
+      <div className="success">
+        <p role="status">{error || 'กรุณากรอกประวัติผู้ป่วยก่อนแจ้งปัญหา'}</p>
+        {accessToken && <a className="mt-4 inline-block font-semibold underline" href="https://liff.line.me/2011529300-4sP0rLxd">ไปกรอกประวัติผู้ป่วย</a>}
+      </div>
+    </section></main>;
+  }
   return <main className="form-page intake-page"><section className="form-shell">
     <header><h1>{isProfile ? 'กรอกประวัติผู้ป่วย' : 'แจ้งปัญหาที่พบ'}</h1><span>{lineName ? `บัญชี LINE: ${lineName}` : 'กำลังเชื่อมต่อกับบัญชี LINE'}</span></header>
     {loading ? <div className="liff-loading">กำลังยืนยันบัญชี LINE…</div> : result ? <div className="success"><CheckCircle2/><h2>บันทึกเรียบร้อย</h2><p>{result.message}</p>{result.urgency && <span className={`result-level ${result.urgency}`}>ระดับการติดตาม: {result.urgency === 'red' ? 'เร่งด่วน' : result.urgency === 'yellow' ? 'เฝ้าระวัง' : 'ปกติ'}</span>}<Button type="button" onClick={closeLiff} className="mt-6 h-11 bg-[#147d91] px-7">กลับไปที่แชท</Button></div> : <form onSubmit={submit}>

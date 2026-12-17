@@ -1301,15 +1301,29 @@
   background: var(--surface);
 }
 .issueTable {
-  min-width: 660px;
+  min-width: 760px;
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
 }
 .issueTable th,
 .issueListRow > td {
-  padding: 12px 16px;
+  padding: 10px clamp(10px, 1vw, 18px);
+  vertical-align: middle;
   border-bottom: 1px solid var(--line);
+}
+.issueTable th:nth-child(1) {
+  width: max(6.5rem, 10%);
+}
+.issueTable th:nth-child(2) {
+  width: 25%;
+}
+.issueTable th:nth-child(4) {
+  width: max(10rem, 17%);
+}
+.issueTable th:nth-child(5) {
+  width: max(9rem, 13%);
 }
 .issueTable th {
   background: var(--surface-muted);
@@ -1324,8 +1338,6 @@
   border-bottom: 0;
 }
 .issueListRow td:nth-child(3) {
-  width: 100%;
-  min-width: 160px;
   overflow-wrap: anywhere;
 }
 .issueListRow td > small {
@@ -1343,6 +1355,13 @@
 }
 .issuePatientLink:hover {
   text-decoration: underline;
+}
+.issueListRow .issuePatientLink {
+  min-width: 0;
+  gap: 10px;
+}
+.issueListRow .issuePatientLink > :first-child {
+  flex-shrink: 0;
 }
 .issueListRow time,
 .issueReviewButton {

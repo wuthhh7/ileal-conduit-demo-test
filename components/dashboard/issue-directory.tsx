@@ -9,6 +9,7 @@ import {
   Send,
 } from 'lucide-react';
 import {
+  Fragment,
   type SyntheticEvent,
   useCallback,
   useEffect,
@@ -36,7 +37,7 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
   const [urgencyFilter, setUrgencyFilter] = useState<'all' | Issue['urgency']>(
     'all',
   );
-  const [activeReply, setActiveReply] = useState<string | null>(null);
+  const [activeIssue, setActiveIssue] = useState<string | null>(null);
   const [sendingId, setSendingId] = useState<string | null>(null);
   const { notify } = useDashboardNotifications();
 
@@ -90,6 +91,23 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
     );
   }, [categoryFilter, issues, query, urgencyFilter, view]);
 
+  useEffect(() => {
+    const openLinkedIssue = () => {
+      const id = window.location.hash.slice(7);
+      if (!window.location.hash.startsWith('#issue-')) return;
+      const row = document.getElementById(`issue-${id}`);
+      if (!row) return;
+      setActiveIssue(id);
+      row.scrollIntoView({ block: 'nearest' });
+    };
+    const timer = window.setTimeout(openLinkedIssue, 0);
+    window.addEventListener('hashchange', openLinkedIssue);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('hashchange', openLinkedIssue);
+    };
+  }, [loading, view]);
+
   async function reply(event: SyntheticEvent<HTMLFormElement>, issue: Issue) {
     event.preventDefault();
     const value = new FormData(event.currentTarget).get('reply');
@@ -107,7 +125,7 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
     );
     const body = await response.json().catch(() => ({}));
     if (response.ok) {
-      setActiveReply(null);
+      setActiveIssue(null);
       notify({
         title: 'ตอบกลับแล้ว',
         message: `ส่งคำตอบเรื่อง “${issue.subject}” เข้า LINE เรียบร้อย`,
@@ -196,108 +214,115 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
           <i />
         </div>
       ) : visibleIssues.length ? (
-        <section className={styles.issueGrid}>
-          {visibleIssues.map((issue) => (
-            <article
-              id={`issue-${issue.id}`}
-              key={issue.id}
-              className={`${styles.issueCard} ${styles[`issue_${issue.urgency}`]}`}
-            >
-              <header>
-                <div>
-                  <span
-                    className={`${styles.tableBadge} ${styles[issue.urgency]}`}
-                  >
-                    {urgencyLabel[issue.urgency]}
-                  </span>
-                  <small>{issueStatusLabel[issue.status]}</small>
-                  <small>เรื่อง #{issue.id}</small>
-                </div>
-                <time>{thaiDate(issue.createdAt)}</time>
-              </header>
-              <div className={styles.issueBody}>
-                <p>{issue.category}</p>
-                <h2>{issue.subject}</h2>
-                <div className={styles.issueDetail}>{issue.detail}</div>
-                {issue.onset && (
-                  <span className={styles.issueOnset}>
-                    <Clock3 />
-                    เริ่มพบ: {issue.onset}
-                  </span>
-                )}
-                {issue.imageData && (
-                  <IssueAttachment
-                    src={issue.imageData}
-                    alt="รูปประกอบจากผู้ป่วย"
-                  />
-                )}
-              </div>
-              <footer>
-                <Link href={`/dashboard/patients/${issue.patientId}`}>
-                  <PatientAvatar
-                    name={issue.displayName}
-                    avatarUrl={issue.avatarUrl}
-                    className={styles.miniAvatar}
-                  />
-                  <div>
-                    <small>ผู้ป่วย</small>
-                    <b>{issue.displayName}</b>
-                  </div>
-                </Link>
-                <div className={styles.issueActions}>
-                  {view !== 'answered' ? (
-                    <button
-                      aria-expanded={activeReply === issue.id}
-                      aria-controls={`reply-form-${issue.id}`}
-                      onClick={() =>
-                        setActiveReply((current) =>
-                          current === issue.id ? null : issue.id,
-                        )
-                      }
-                    >
-                      <MessageCircleReply />
-                      {activeReply === issue.id ? 'ยกเลิก' : 'ตอบกลับ'}
-                    </button>
-                  ) : null}
-                </div>
-              </footer>
-              {unanswered && activeReply === issue.id && (
-                <form
-                  id={`reply-form-${issue.id}`}
-                  className={styles.issueReplyForm}
-                  onSubmit={(event) => reply(event, issue)}
-                >
-                  <label htmlFor={`reply-${issue.id}`}>คำตอบจากพยาบาล</label>
-                  <textarea
-                    id={`reply-${issue.id}`}
-                    name="reply"
-                    required
-                    maxLength={2000}
-                    placeholder="พิมพ์คำแนะนำหรือคำตอบที่จะส่งเข้า LINE ของผู้ป่วย..."
-                  />
-                  <button type="submit" disabled={sendingId === issue.id}>
-                    <Send />
-                    {sendingId === issue.id ? 'กำลังส่ง…' : 'ส่งคำตอบเข้า LINE'}
-                  </button>
-                  <small>เมื่อส่งสำเร็จ เรื่องจะย้ายไปหน้า “ตอบกลับแล้ว” อัตโนมัติ</small>
-                </form>
-              )}
-              {!unanswered && (
-                <div className={styles.issueAnswered}>
-                  <div>
-                    <CheckCircle2 />
-                    <b>คำตอบจากพยาบาล</b>
-                    <time>{thaiDate(issue.repliedAt)}</time>
-                  </div>
-                  <p>{issue.replyText}</p>
-                  <small>
-                    ใช้เวลาตอบกลับ {formatResponseMinutes(issue.responseMinutes)}
-                  </small>
-                </div>
-              )}
-            </article>
-          ))}
-        </section>
+        <div className={styles.issueTableWrap} role="region" aria-label={pageCopy.title} tabIndex={0}>
+          <table className={styles.issueTable}>
+            <thead>
+              <tr>
+                <th scope="col">ระดับ</th>
+                <th scope="col">ผู้ป่วย</th>
+                <th scope="col">เรื่องที่แจ้ง</th>
+                <th scope="col">วันที่</th>
+                <th scope="col">ตรวจสอบ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleIssues.map((issue) => (
+                <Fragment key={issue.id}>
+                  <tr id={`issue-${issue.id}`} className={styles.issueListRow}>
+                    <td>
+                      <span className={`${styles.tableBadge} ${styles[issue.urgency]}`}>
+                        {urgencyLabel[issue.urgency]}
+                      </span>
+                    </td>
+                    <td>
+                      <Link className={styles.issuePatientLink} href={`/dashboard/patients/${issue.patientId}`}>
+                        <PatientAvatar
+                          name={issue.displayName}
+                          avatarUrl={issue.avatarUrl}
+                          className={styles.miniAvatar}
+                        />
+                        {issue.displayName}
+                      </Link>
+                    </td>
+                    <td>
+                      <strong>{issue.subject}</strong>
+                      <small>{issue.category}</small>
+                    </td>
+                    <td><time dateTime={issue.createdAt}>{thaiDate(issue.createdAt)}</time></td>
+                    <td>
+                      <button
+                        type="button"
+                        className={styles.issueReviewButton}
+                        aria-expanded={activeIssue === issue.id}
+                        aria-controls={`issue-details-${issue.id}`}
+                        onClick={() => setActiveIssue((current) => current === issue.id ? null : issue.id)}
+                      >
+                        {activeIssue === issue.id ? 'ปิดรายละเอียด' : 'ตรวจสอบ'}
+                      </button>
+                    </td>
+                  </tr>
+                  {activeIssue === issue.id && (
+                    <tr id={`issue-details-${issue.id}`} className={styles.issueExpandedRow}>
+                      <td colSpan={5}>
+                        <div className={styles.issueBody}>
+                          <p>{issueStatusLabel[issue.status]} · เรื่อง #{issue.id}</p>
+                          <h2>{issue.subject}</h2>
+                          <div className={styles.issueDetail}>{issue.detail}</div>
+                          {issue.onset && (
+                            <span className={styles.issueOnset}>
+                              <Clock3 />
+                              เริ่มพบ: {issue.onset}
+                            </span>
+                          )}
+                          {issue.imageData && (
+                            <IssueAttachment
+                              src={issue.imageData}
+                              alt="รูปประกอบจากผู้ป่วย"
+                            />
+                          )}
+                        </div>
+                        {unanswered && (
+                          <form
+                            id={`reply-form-${issue.id}`}
+                            className={styles.issueReplyForm}
+                            onSubmit={(event) => reply(event, issue)}
+                          >
+                            <label htmlFor={`reply-${issue.id}`}>คำตอบจากพยาบาล</label>
+                            <textarea
+                              id={`reply-${issue.id}`}
+                              name="reply"
+                              required
+                              maxLength={2000}
+                              placeholder="พิมพ์คำแนะนำหรือคำตอบที่จะส่งเข้า LINE ของผู้ป่วย..."
+                            />
+                            <button type="submit" disabled={sendingId === issue.id}>
+                              <Send />
+                              {sendingId === issue.id ? 'กำลังส่ง…' : 'ส่งคำตอบเข้า LINE'}
+                            </button>
+                            <small>เมื่อส่งสำเร็จ เรื่องจะย้ายไปหน้า “ตอบกลับแล้ว” อัตโนมัติ</small>
+                          </form>
+                        )}
+                        {!unanswered && (
+                          <div className={styles.issueAnswered}>
+                            <div>
+                              <CheckCircle2 />
+                              <b>คำตอบจากพยาบาล</b>
+                              <time>{thaiDate(issue.repliedAt)}</time>
+                            </div>
+                            <p>{issue.replyText}</p>
+                            <small>
+                              ใช้เวลาตอบกลับ {formatResponseMinutes(issue.responseMinutes)}
+                            </small>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <div className={styles.empty}>
           {unanswered ? <MessageCircleReply /> : <CheckCircle2 />}

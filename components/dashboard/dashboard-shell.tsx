@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { QueueMenu } from './queue-menu';
 import { BrandMark } from './brand-mark';
 import { PatientAvatar } from './patient-avatar';
 import {
@@ -64,7 +65,7 @@ export function DashboardShell({
 }: {
   title: string;
   description: string;
-  onRefresh?: () => void | Promise<void>;
+  onRefresh?: () => Promise<boolean>;
   headerProfile?: { name: string; avatarUrl: string | null };
   children: React.ReactNode;
 }) {
@@ -80,7 +81,9 @@ export function DashboardShell({
       try {
         const saved = localStorage.getItem('dashboard-motion');
         if (saved === 'on' || saved === 'off') return setMotion(saved);
-      } catch { /* Use system settings. */ }
+      } catch {
+        /* Use system settings. */
+      }
       setMotion(preference.matches ? 'off' : 'on');
     };
     sync();
@@ -89,7 +92,7 @@ export function DashboardShell({
   }, []);
   const [loggingOut, setLoggingOut] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const { notify } = useDashboardNotifications();
+  const { notify, offline, sync } = useDashboardNotifications();
 
   useEffect(() => {
     const sidebar = sidebarRef.current;
@@ -163,9 +166,16 @@ export function DashboardShell({
   async function logout() {
     setLoggingOut(true);
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-    } finally {
-      window.location.assign('/dashboard');
+      const response = await fetch('/api/auth/logout', { method: 'POST' });
+      if (!response.ok) throw new Error();
+      window.location.replace('/dashboard');
+    } catch {
+      setLoggingOut(false);
+      notify({
+        title: 'ออกจากระบบไม่สำเร็จ',
+        message: 'กรุณาตรวจสอบการเชื่อมต่อ แล้วลองออกจากระบบอีกครั้ง',
+        tone: 'urgent',
+      });
     }
   }
 
@@ -173,7 +183,8 @@ export function DashboardShell({
     if (!onRefresh || refreshing) return;
     setRefreshing(true);
     try {
-      await onRefresh();
+      const [ok] = await Promise.all([onRefresh(), sync()]);
+      if (!ok) return;
       notify({
         title: 'ตรวจสอบข้อมูลล่าสุดแล้ว',
         message: 'รายการบนแดชบอร์ดได้รับการอัปเดตเรียบร้อย',
@@ -240,18 +251,26 @@ export function DashboardShell({
           })}
         </nav>
         <div className={styles.sidebarFooter}>
-          <button type="button" className={styles.themeToggle} aria-pressed={motion === 'on'}
+          <button
+            type="button"
+            className={styles.themeToggle}
+            aria-pressed={motion === 'on'}
             onClick={() => {
               const next = motion === 'on' ? 'off' : 'on';
               setMotion(next);
-              try { localStorage.setItem('dashboard-motion', next); } catch { /* Session only. */ }
-            }}>
+              try {
+                localStorage.setItem('dashboard-motion', next);
+              } catch {
+                /* Session only. */
+              }
+            }}
+          >
             <Activity />
             <span>การเคลื่อนไหว</span>
             <span aria-hidden="true" className={styles.motionSwitch} />
           </button>
           <div className={styles.sidebarNote}>
-            <b>อัปเดตอัตโนมัติ</b>
+            <b>{offline ? 'เชื่อมต่อไม่ได้' : 'อัปเดตคิวอัตโนมัติ'}</b>
             <span>ตรวจสอบข้อมูลใหม่ทุก 10 วินาที</span>
           </div>
           <button
@@ -310,18 +329,26 @@ export function DashboardShell({
               <p>{description}</p>
             </div>
           </div>
+          <QueueMenu />
           {onRefresh && (
             <button
               className={styles.refreshButton}
+              aria-label="รีเฟรช"
               onClick={() => void refreshDashboard()}
               disabled={refreshing}
               aria-busy={refreshing}
             >
               <RefreshCw />
-              {refreshing ? 'กำลังรีเฟรช…' : 'รีเฟรช'}
+              <span>{refreshing ? 'กำลังรีเฟรช…' : 'รีเฟรช'}</span>
             </button>
           )}
         </header>
+        {offline && (
+          <div role="alert" className={styles.offline}>
+            ขาดการเชื่อมต่อกับคิวงาน ข้อมูลอาจไม่เป็นปัจจุบัน{' '}
+            <button onClick={() => void sync()}>ลองอีกครั้ง</button>
+          </div>
+        )}
         <div
           id="dashboard-content"
           tabIndex={-1}

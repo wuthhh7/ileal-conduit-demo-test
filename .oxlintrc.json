@@ -24,6 +24,13 @@
   },
   "ignorePatterns": [
     ".next/**",
+    ".pnpm-store/**",
+    ".netlify/**",
+    ".vercel/**",
+    ".wrangler/**",
+    "tmp/**",
+    "output/**",
+    "work/**",
     ".vinext/**",
     "out/**",
     "build/**",

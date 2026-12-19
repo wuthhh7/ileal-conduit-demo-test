@@ -57,7 +57,7 @@ const RANGE_OPTIONS: { value: ChartRange; label: string }[] = [
   { value: 'monthly', label: 'รายเดือน' },
 ];
 const RANGE_TITLES: Record<ChartRange, string> = {
-  daily: '7 วันที่ล่าสุด',
+  daily: '7 วันล่าสุด',
   monthly: '6 เดือนล่าสุด',
 };
 const ISSUE_CHART_SERIES: ChartSeries[] = [
@@ -166,11 +166,15 @@ export function DashboardAnalytics() {
       );
     })
     .slice(0, 3);
+  const byPatient = new Map<string, typeof issues>();
+  for (const issue of issues) {
+    const group = byPatient.get(issue.patientId);
+    if (group) group.push(issue);
+    else byPatient.set(issue.patientId,[issue]);
+  }
   const latestPatients = patients
     .map((patient) => {
-      const patientIssues = issues.filter(
-        (issue) => issue.patientId === patient.id,
-      );
+      const patientIssues = byPatient.get(patient.id) || [];
       const latestIssueAt = patientIssues.reduce<string | null>(
         (latest, issue) =>
           !latest || new Date(issue.createdAt) > new Date(latest)
@@ -249,7 +253,7 @@ export function DashboardAnalytics() {
   return (
     <DashboardShell
       title="แดชบอร์ด"
-      description="การรับชมวิดีโอของผู้ป่วยและการติดตามเรื่องที่แจ้ง"
+      description="เรื่องที่รอคำตอบและการใช้งานคลังวิดีโอ"
       onRefresh={load}
     >
       {error && <div className={styles.error}>{error}</div>}
@@ -261,136 +265,6 @@ export function DashboardAnalytics() {
         </div>
       ) : (
         <>
-          <section className={`${styles.dashboardKpis} ${styles.contentKpis}`} aria-label="สรุปการใช้งานเนื้อหาผู้ป่วย">
-            <Kpi
-              icon={<BookOpen />}
-              label="เปิดคลังวิดีโอ"
-              value={selectedPageViews}
-              unit="ครั้ง"
-              note={RANGE_TITLES[contentChartRange]}
-            />
-            <Kpi
-              icon={<PlayCircle />}
-              label="เล่นวิดีโอ"
-              value={selectedVideoPlays}
-              unit="ครั้ง"
-              note={RANGE_TITLES[contentChartRange]}
-              tone="success"
-            />
-            <Kpi
-              icon={<PlayCircle />}
-              label="ยอดเล่นทั้งหมด"
-              value={contentAnalytics.videoPlays}
-              unit="ครั้ง"
-              note="ยอดสะสมของคลิปในระบบ"
-              tone="warning"
-            />
-          </section>
-
-          <section
-            className={`${styles.dashboardCard} ${styles.contentInsights}`}
-          >
-            <header>
-              <div>
-                <h2>การใช้งานเนื้อหาผู้ป่วย</h2>
-                <p>ติดตามการเปิดคลังวิดีโอและการกดเล่นคลิปจาก LINE</p>
-              </div>
-              <Link href="/dashboard/videos">
-                จัดการคลิป
-                <ArrowRight />
-              </Link>
-            </header>
-            <div className={styles.contentInsightsBody}>
-              <div className={styles.contentPulse}>
-                <div className={styles.contentChartHeader}>
-                  <div>
-                    <b>กิจกรรม {RANGE_TITLES[contentChartRange]}</b>
-                    <small>เปรียบเทียบการเปิดหน้าคลังกับการเล่นวิดีโอ</small>
-                  </div>
-                  <ChartRangeControl
-                    value={contentChartRange}
-                    onChange={setContentChartRange}
-                    label="เลือกช่วงเวลาของกราฟเนื้อหา"
-                  />
-                </div>
-                <ChartTotals
-                  series={CONTENT_CHART_SERIES}
-                  totals={{
-                    primary: selectedPageViews,
-                    secondary: selectedVideoPlays,
-                    tertiary: 0,
-                  }}
-                  unit="ครั้ง"
-                />
-                <ComparisonBarChart
-                  data={contentSeries}
-                  series={CONTENT_CHART_SERIES}
-                  ariaLabel={`กราฟแท่งการเปิดหน้าคลังเนื้อหาและการเล่นวิดีโอ ${RANGE_TITLES[contentChartRange]}`}
-                  tone="content"
-                  compact
-                />
-              </div>
-
-              <aside className={styles.popularVideos}>
-                <header>
-                  <div>
-                    <h3>คลิปที่ได้รับความสนใจ</h3>
-                    <p>เรียงตามยอดเล่นสะสม</p>
-                  </div>
-                  <span>{contentAnalytics.topVideos.length} คลิป</span>
-                </header>
-                {contentAnalytics.topVideos.length ? (
-                  <div className={styles.popularVideoList}>
-                    {contentAnalytics.topVideos.map((video, index) => (
-                      <article key={video.id}>
-                        <span className={styles.videoRank}>{index + 1}</span>
-                        <div
-                          className={styles.popularVideoThumb}
-                          style={
-                            video.posterUrl
-                              ? {
-                                  backgroundImage: `url("${video.posterUrl.replaceAll('"', '%22')}")`,
-                                }
-                              : undefined
-                          }
-                        >
-                          {!video.posterUrl && <Clapperboard />}
-                        </div>
-                        <div className={styles.popularVideoCopy}>
-                          <div>
-                            <b>{video.title}</b>
-                            <small>{video.durationLabel || 'วิดีโอ'}</small>
-                          </div>
-                          <div className={styles.videoReach}>
-                            <i>
-                              <span
-                                style={{
-                                  width: `${Math.max(5, (video.views / topVideoMax) * 100)}%`,
-                                }}
-                              />
-                            </i>
-                            <strong>
-                              <Eye />
-                              {video.views} ครั้ง
-                            </strong>
-                          </div>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <div className={styles.contentEmpty}>
-                    <Clapperboard />
-                    <span>ยังไม่มีคลิปในคลัง</span>
-                  </div>
-                )}
-              </aside>
-            </div>
-            <footer className={styles.contentTrackingNote}>
-              สถิติรายวันเริ่มเก็บตั้งแต่เปิดใช้ฟีเจอร์นี้ · ยอดเล่นทั้งหมดอ้างอิงจากคลิปที่มีอยู่ในระบบ
-            </footer>
-          </section>
-
           <section
             className={styles.dashboardKpis}
             aria-label="สรุปปัญหาและการตอบกลับ"
@@ -612,6 +486,136 @@ export function DashboardAnalytics() {
               <div className={styles.compactEmpty}>ยังไม่มีผู้ป่วยแจ้งปัญหา</div>
             )}
           </section>
+          <section className={`${styles.dashboardKpis} ${styles.contentKpis}`} aria-label="สรุปการใช้งานเนื้อหาผู้ป่วย">
+            <Kpi
+              icon={<BookOpen />}
+              label="เปิดคลังวิดีโอ"
+              value={selectedPageViews}
+              unit="ครั้ง"
+              note={RANGE_TITLES[contentChartRange]}
+            />
+            <Kpi
+              icon={<PlayCircle />}
+              label="เล่นวิดีโอ"
+              value={selectedVideoPlays}
+              unit="ครั้ง"
+              note={RANGE_TITLES[contentChartRange]}
+              tone="success"
+            />
+            <Kpi
+              icon={<PlayCircle />}
+              label="ยอดเล่นทั้งหมด"
+              value={contentAnalytics.videoPlays}
+              unit="ครั้ง"
+              note="ยอดสะสมของคลิปในระบบ"
+              tone="warning"
+            />
+          </section>
+
+          <section
+            className={`${styles.dashboardCard} ${styles.contentInsights}`}
+          >
+            <header>
+              <div>
+                <h2>การใช้งานเนื้อหาผู้ป่วย</h2>
+                <p>ติดตามการเปิดคลังวิดีโอและการกดเล่นคลิปจาก LINE</p>
+              </div>
+              <Link href="/dashboard/videos">
+                จัดการคลิป
+                <ArrowRight />
+              </Link>
+            </header>
+            <div className={styles.contentInsightsBody}>
+              <div className={styles.contentPulse}>
+                <div className={styles.contentChartHeader}>
+                  <div>
+                    <b>กิจกรรม {RANGE_TITLES[contentChartRange]}</b>
+                    <small>เปรียบเทียบการเปิดหน้าคลังกับการเล่นวิดีโอ</small>
+                  </div>
+                  <ChartRangeControl
+                    value={contentChartRange}
+                    onChange={setContentChartRange}
+                    label="เลือกช่วงเวลาของกราฟเนื้อหา"
+                  />
+                </div>
+                <ChartTotals
+                  series={CONTENT_CHART_SERIES}
+                  totals={{
+                    primary: selectedPageViews,
+                    secondary: selectedVideoPlays,
+                    tertiary: 0,
+                  }}
+                  unit="ครั้ง"
+                />
+                <ComparisonBarChart
+                  data={contentSeries}
+                  series={CONTENT_CHART_SERIES}
+                  ariaLabel={`กราฟแท่งการเปิดหน้าคลังเนื้อหาและการเล่นวิดีโอ ${RANGE_TITLES[contentChartRange]}`}
+                  tone="content"
+                  compact
+                />
+              </div>
+
+              <aside className={styles.popularVideos}>
+                <header>
+                  <div>
+                    <h3>คลิปที่ได้รับความสนใจ</h3>
+                    <p>เรียงตามยอดเล่นสะสม</p>
+                  </div>
+                  <span>{contentAnalytics.topVideos.length} คลิป</span>
+                </header>
+                {contentAnalytics.topVideos.length ? (
+                  <div className={styles.popularVideoList}>
+                    {contentAnalytics.topVideos.map((video, index) => (
+                      <article key={video.id}>
+                        <span className={styles.videoRank}>{index + 1}</span>
+                        <div
+                          className={styles.popularVideoThumb}
+                          style={
+                            video.posterUrl
+                              ? {
+                                  backgroundImage: `url("${video.posterUrl.replaceAll('"', '%22')}")`,
+                                }
+                              : undefined
+                          }
+                        >
+                          {!video.posterUrl && <Clapperboard />}
+                        </div>
+                        <div className={styles.popularVideoCopy}>
+                          <div>
+                            <b>{video.title}</b>
+                            <small>{video.durationLabel || 'วิดีโอ'}</small>
+                          </div>
+                          <div className={styles.videoReach}>
+                            <i>
+                              <span
+                                style={{
+                                  width: `${Math.max(5, (video.views / topVideoMax) * 100)}%`,
+                                }}
+                              />
+                            </i>
+                            <strong>
+                              <Eye />
+                              {video.views} ครั้ง
+                            </strong>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <div className={styles.contentEmpty}>
+                    <Clapperboard />
+                    <span>ยังไม่มีคลิปในคลัง</span>
+                  </div>
+                )}
+              </aside>
+            </div>
+            <footer className={styles.contentTrackingNote}>
+              สถิติรายวันเริ่มเก็บตั้งแต่เปิดใช้ฟีเจอร์นี้ · ยอดเล่นทั้งหมดอ้างอิงจากคลิปที่มีอยู่ในระบบ
+            </footer>
+          </section>
+
         </>
       )}
     </DashboardShell>

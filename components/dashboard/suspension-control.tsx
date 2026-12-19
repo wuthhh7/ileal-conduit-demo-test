@@ -10,7 +10,7 @@ export function SuspensionControl({
 }: {
   compact?: boolean;
   patient: Pick<Patient, 'id' | 'displayName' | 'suspension'>;
-  reload: () => Promise<void>;
+  reload: () => Promise<unknown>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);

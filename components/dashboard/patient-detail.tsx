@@ -18,12 +18,15 @@ export function PatientDetail({ patientId }: { patientId: string }) {
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
+    try {
     const response = await fetch(`/api/patients/${encodeURIComponent(patientId)}`, { cache: 'no-store' });
-    if (response.status === 401) { setNeedsLogin(true); return; }
-    if (!response.ok) { setError(response.status === 404 ? 'ไม่พบข้อมูลผู้ป่วยรายนี้' : 'โหลดข้อมูลไม่สำเร็จ'); return; }
+    if (response.status === 401) { setNeedsLogin(true); return false; }
+    if (!response.ok) { setError(response.status === 404 ? 'ไม่พบข้อมูลผู้ป่วยรายนี้' : 'โหลดข้อมูลไม่สำเร็จ'); return false; }
     setData(await response.json());
     setNeedsLogin(false);
     setError('');
+    return true;
+    } catch { setError('โหลดประวัติไม่ได้ กรุณาลองใหม่'); return false; }
   }, [patientId]);
 
   useEffect(() => {
@@ -72,7 +75,7 @@ export function PatientDetail({ patientId }: { patientId: string }) {
               <h3>{issue.subject}</h3>
               {issue.detail?.trim() && issue.detail.trim() !== issue.subject.trim() && <p>{issue.detail}</p>}
               {issue.onset && <small className={styles.issueHistoryOnset}><Clock3 size={16}/>เริ่มพบปัญหา {issue.onset}</small>}
-              {issue.imageData && <IssueAttachment src={issue.imageData} alt="รูปประกอบจากผู้ป่วย"/>}
+              {issue.hasImage && <IssueAttachment src={`/api/issues/${issue.id}/image`} alt="รูปประกอบจากผู้ป่วย"/>}
             </section>
             {issue.status === 'answered' ? (
               <section className={styles.issueHistoryReply}>

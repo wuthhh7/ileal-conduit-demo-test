@@ -1,14 +1,33 @@
-import { createDashboardSession } from '@/lib/dashboard-auth';
+import {
+  createDashboardSession,
+  reserveLoginAttempt,
+  resetLoginAttempts,
+  sameOrigin,
+  sessionCookie,
+} from '@/lib/dashboard-auth';
+import { readJsonObject } from '@/lib/request-body';
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => ({})) as { username?: string; password?: string };
-  const token = await createDashboardSession(String(body.username || '').trim(), String(body.password || ''));
-  if (!token) return Response.json({ error: 'Username หรือ Password ไม่ถูกต้อง' }, { status: 401 });
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return new Response(JSON.stringify({ ok: true }), {
-    headers: {
-      'content-type': 'application/json',
-      'set-cookie': `dashboard_session=${token}; Path=/; HttpOnly${secure}; SameSite=Lax; Max-Age=28800`,
-    },
-  });
+  if (!sameOrigin(request)) return new Response(null, { status: 403 });
+  const body = await readJsonObject(request, 4096);
+  const denied = () =>
+    Response.json({ error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' }, { status: 401 });
+  if (typeof body?.username !== 'string' || typeof body.password !== 'string')
+    return denied();
+  const key = await reserveLoginAttempt(request);
+  if (!key)
+    return Response.json(
+      { error: 'กรุณารอ 5 นาทีแล้วลองอีกครั้ง' },
+      { status: 429, headers: { 'Retry-After': '300' } },
+    );
+  const token = await createDashboardSession(
+    body.username.trim(),
+    body.password,
+  );
+  if (!token) return denied();
+  await resetLoginAttempts(key);
+  return Response.json(
+    { ok: true },
+    { headers: { 'set-cookie': sessionCookie(token) } },
+  );
 }

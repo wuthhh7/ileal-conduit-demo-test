@@ -15,23 +15,37 @@ export function useDashboardData() {
       if (response.status === 401) {
         setNeedsLogin(true);
         setLoading(false);
-        return;
+        return false;
       }
       if (!response.ok) throw new Error('load failed');
       setData(await response.json());
       setNeedsLogin(false);
       setError('');
+      return true;
     } catch {
       setError('โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่');
+      return false;
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    const initial = window.setTimeout(() => { void load(); }, 0);
-    const timer = window.setInterval(() => { void load(); }, 10_000);
-    return () => { window.clearTimeout(initial); window.clearInterval(timer); };
+    const initial = window.setTimeout(() => {
+      void load();
+    }, 0);
+    const refresh = () => {
+      if (!document.hidden) void load();
+    };
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('dashboard:queue-change', refresh);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('dashboard:queue-change', refresh);
+    };
   }, [load]);
 
   return { data, needsLogin, error, loading, load };

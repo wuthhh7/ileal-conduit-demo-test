@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 import type { VideoContent } from '@/lib/video-types';
 import { youtubeId } from '@/lib/video-types';
-import { DashboardLogin } from './dashboard-login';
+import { useDashboardNotifications } from './dashboard-notifications';
 import { DashboardShell } from './dashboard-shell';
 import styles from './dashboard.module.css';
 
@@ -96,9 +96,9 @@ function createRandomPoster(file: File, durationSeconds: number) {
 }
 
 export function VideoManager() {
+  const { sync } = useDashboardNotifications();
   const [videos, setVideos] = useState<VideoContent[]>([]);
   const [form, setForm] = useState(emptyForm);
-  const [needsLogin, setNeedsLogin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState('');
@@ -109,19 +109,15 @@ export function VideoManager() {
     await Promise.resolve();
     setLoading(true);
     try {
-      const auth = await fetch('/api/dashboard', { cache: 'no-store' });
-      if (auth.status === 401) {
-        setNeedsLogin(true);
-        return;
-      }
       const response = await fetch('/api/videos', { cache: 'no-store' });
       if (!response.ok) throw new Error('load failed');
       const data = await response.json() as { videos: VideoContent[] };
       setVideos(data.videos);
-      setNeedsLogin(false);
       setError('');
+      return true;
     } catch {
       setError('โหลดรายการคลิปไม่สำเร็จ กรุณาลองใหม่');
+      return false;
     } finally {
       setLoading(false);
     }
@@ -162,7 +158,7 @@ export function VideoManager() {
       }
       const response = await fetch('/api/videos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: form.title, description: form.description, videoUrl: video.url, posterUrl, durationLabel: form.durationLabel }) });
       const result = await response.json().catch(() => ({})) as { error?: string };
-      if (response.status === 401) { setNeedsLogin(true); return; }
+      if (response.status === 401) { await sync(); return; }
       if (!response.ok) throw new Error(result.error || 'เพิ่มคลิปไม่สำเร็จ');
       saved = true;
       formElement.reset();
@@ -184,7 +180,7 @@ export function VideoManager() {
     setNotice('');
     try {
       const response = await fetch(`/api/videos/${encodeURIComponent(video.id)}`, { method: 'DELETE' });
-      if (response.status === 401) { setNeedsLogin(true); return; }
+      if (response.status === 401) { await sync(); return; }
       if (!response.ok) throw new Error('ลบคลิปไม่สำเร็จ');
       setVideos((current) => current.filter((item) => item.id !== video.id));
       setNotice('ลบคลิปออกจากหน้า LINE แล้ว');
@@ -195,7 +191,6 @@ export function VideoManager() {
     }
   }
 
-  if (needsLogin) return <DashboardLogin onSuccess={load}/>;
   return <DashboardShell title="จัดการคลิปวิดีโอ" description="เพิ่มหรือลบคลิปสำหรับผู้ป่วย และติดตามยอดเปิดดู" onRefresh={load}>
     {error && <div className={styles.error}>{error}</div>}
     {notice && <div className={styles.videoNotice}>{notice}</div>}

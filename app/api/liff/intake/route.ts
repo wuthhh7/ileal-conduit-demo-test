@@ -1,5 +1,13 @@
 import { blockedMessage } from '@/lib/suspension';
-import { classify, classifyReport, REPORT_CATEGORIES, type Urgency } from '@/lib/triage';
+import { readJsonObject } from '@/lib/request-body';
+import { verifyLiffToken } from '@/lib/verify-liff-token';
+import { issueImage } from '@/lib/issue-image';
+import {
+  classify,
+  classifyReport,
+  REPORT_CATEGORIES,
+  type Urgency,
+} from '@/lib/triage';
 import {
   profileConfirmationLineMessage,
   reportConfirmationLineMessage,
@@ -38,6 +46,8 @@ async function verifyLineUser(accessToken: string) {
   const response = await fetch('https://api.line.me/v2/profile', {
     headers: { authorization: `Bearer ${accessToken}` },
     cache: 'no-store',
+    redirect: 'error',
+    signal: AbortSignal.timeout(6000),
   });
   if (!response.ok) return null;
   const profile = (await response.json()) as LineProfile;
@@ -78,8 +88,7 @@ async function pushToChat(userId: string, text: string) {
     },
     body: JSON.stringify({ to: userId, messages: [{ type: 'text', text }] }),
   });
-  if (!response.ok)
-    console.error('LINE push failed', response.status, await response.text());
+  if (!response.ok) console.error('LINE push failed', response.status);
   return response.ok;
 }
 
@@ -91,28 +100,38 @@ function text(data: Record<string, unknown>, field: string) {
 }
 
 function imageData(data: Record<string, unknown>) {
-  const value = typeof data.imageData === 'string' ? data.imageData.trim() : '';
-  if (!value) return null;
-  const [header, payload] = value.split(',', 2);
-  if (
-    !/^data:image\/(jpeg|png|webp);base64$/.test(header) ||
-    !payload ||
-    payload.length > 3000000 ||
-    !/^[A-Za-z0-9+/=]+$/.test(payload)
-  )
-    return undefined;
-  return value;
+  const value = data.imageData;
+  if (value == null || value === '') return null;
+  return typeof value === 'string' && issueImage(value) ? value : undefined;
 }
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as IntakeBody;
-  const accessToken = String(body.accessToken || '');
-  if (!accessToken || !body.kind || !body.data)
+  const body = (await readJsonObject(request, 3_100_000)) as IntakeBody | null;
+  const accessToken = body?.accessToken;
+  if (
+    !body ||
+    typeof accessToken !== 'string' ||
+    !/^[!-~]{1,2048}$/.test(accessToken) ||
+    !body.kind ||
+    !['profile', 'profile-status', 'report', 'symptom'].includes(body.kind) ||
+    !body.data ||
+    typeof body.data !== 'object' ||
+    Array.isArray(body.data)
+  )
     return Response.json(
       { error: 'ข้อมูลไม่ครบ กรุณาเปิดแบบฟอร์มจาก LINE อีกครั้ง' },
       { status: 400 },
     );
-  const lineProfile = await verifyLineUser(accessToken);
+  let lineProfile;
+  try {
+    const valid = await verifyLiffToken(accessToken, body.kind === 'profile');
+    lineProfile = valid ? await verifyLineUser(accessToken) : null;
+  } catch {
+    return Response.json(
+      { error: 'เชื่อมต่อ LINE ไม่สำเร็จ กรุณาลองใหม่' },
+      { status: 503 },
+    );
+  }
   if (!lineProfile)
     return Response.json(
       { error: 'ยืนยันบัญชี LINE ไม่สำเร็จ กรุณาปิดแล้วเปิดแบบฟอร์มใหม่' },
@@ -121,17 +140,26 @@ export async function POST(request: Request) {
 
   if (body.kind !== 'profile-status') {
     const notice = await blockedMessage(lineProfile.userId);
-    if (notice) return Response.json({code:'SUSPENDED', error:notice},{status:403});
+    if (notice)
+      return Response.json(
+        { code: 'SUSPENDED', error: notice },
+        { status: 403 },
+      );
   }
   const db = getD1();
-  if (body.kind === 'profile-status' || body.kind === 'report' || body.kind === 'symptom') {
+  if (
+    body.kind === 'profile-status' ||
+    body.kind === 'report' ||
+    body.kind === 'symptom'
+  ) {
     const profile = await db
       .prepare('select age from patients where line_user_id = ?')
       .bind(lineProfile.userId)
       .first<{ age: number | null }>();
     const profileComplete = typeof profile?.age === 'number' && profile.age > 0;
 
-    if (body.kind === 'profile-status') return Response.json({ profileComplete });
+    if (body.kind === 'profile-status')
+      return Response.json({ profileComplete });
     if (!profileComplete) {
       return Response.json(
         { code: 'PROFILE_REQUIRED', error: 'กรุณากรอกประวัติผู้ป่วยก่อนแจ้งปัญหา' },
@@ -140,11 +168,12 @@ export async function POST(request: Request) {
     }
   }
 
-  const patient = await ensurePatient(
-    lineProfile.userId,
-    lineProfile.displayName,
-    lineProfile.avatarUrl,
-  );
+  const savePatient = () =>
+    ensurePatient(
+      lineProfile.userId,
+      lineProfile.displayName,
+      lineProfile.avatarUrl,
+    );
 
   if (body.kind === 'profile') {
     const name = text(body.data, 'name');
@@ -155,10 +184,11 @@ export async function POST(request: Request) {
     const normalizedPhone = phone;
     if (
       !name ||
+      name.length > 120 ||
       !Number.isInteger(age) ||
       age < 1 ||
       age > 120 ||
-      !/^\d{1,10}$/.test(normalizedPhone)
+      !/^0\d{8,9}$/.test(normalizedPhone)
     ) {
       return Response.json(
         { error: 'ข้อมูลประวัติยังไม่ครบหรือไม่ถูกต้อง กรุณาตรวจทุกช่อง' },
@@ -172,11 +202,15 @@ export async function POST(request: Request) {
         Number.isNaN(parsed.getTime()) ||
         parsed.toISOString().slice(0, 10) !== dischargeDate
       ) {
-        return Response.json({ error: 'กรุณาตรวจสอบวันที่กลับบ้าน' }, { status: 400 });
+        return Response.json(
+          { error: 'กรุณาตรวจสอบวันที่กลับบ้าน' },
+          { status: 400 },
+        );
       }
     }
     const summary = `ส่งแบบฟอร์มประวัติ\nชื่อ–นามสกุล: ${name}\nอายุ: ${age} ปี\nเบอร์โทรศัพท์: ${phone}`;
     const reply = profileConfirmationLineMessage();
+    const patient = await savePatient();
     await db
       .prepare(
         `update patients set display_name = ?, age = ?, phone = ?, procedure = coalesce(?, procedure), discharge_date = coalesce(?, discharge_date), intake_field = null, updated_at = ? where id = ?`,
@@ -203,7 +237,10 @@ export async function POST(request: Request) {
       )
       .bind(patient.id, reply, patient.now)
       .run();
-    await pushToChat(lineProfile.userId, reply);
+    if (!(await pushToChat(lineProfile.userId, reply).catch(() => false)))
+      return Response.json({
+        message: 'บันทึกประวัติแล้ว แต่ยังยืนยันการส่งข้อความเข้า LINE ไม่ได้ ไม่ต้องกรอกซ้ำ',
+      });
     return Response.json({ message: 'ประวัติถูกบันทึกและส่งข้อความยืนยันเข้าแชทแล้ว' });
   }
 
@@ -213,7 +250,18 @@ export async function POST(request: Request) {
     const detail = text(body.data, 'detail');
     const onset = text(body.data, 'onset');
     const attachment = imageData(body.data);
-    if (!subject || !REPORT_CATEGORIES.includes(category as (typeof REPORT_CATEGORIES)[number]) || !detail || !onset)
+    if (
+      !subject ||
+      subject.length > 120 ||
+      !REPORT_CATEGORIES.includes(
+        category as (typeof REPORT_CATEGORIES)[number],
+      ) ||
+      !detail ||
+      detail.length > 1500 ||
+      !['ภายใน 1 ชั่วโมง', '1–6 ชั่วโมง', 'มากกว่า 6 ชั่วโมง', 'มากกว่า 1 วัน'].includes(
+        onset,
+      )
+    )
       return Response.json(
         { error: 'ข้อมูลยังไม่ครบหรือประเภทปัญหาไม่ถูกต้อง กรุณาตรวจทุกช่อง' },
         { status: 400 },
@@ -223,6 +271,7 @@ export async function POST(request: Request) {
         { error: 'รูปประกอบไม่ถูกต้องหรือมีขนาดใหญ่เกินไป กรุณาเลือกรูปใหม่' },
         { status: 400 },
       );
+    const patient = await savePatient();
     await Promise.all([
       ensureIssueAttachmentColumn(),
       ensureIssueUrgencyData(),
@@ -243,7 +292,8 @@ export async function POST(request: Request) {
         patient.now,
       )
       .first<{ id: string }>();
-    if (!saved) return Response.json({ error: 'บันทึกรายการไม่สำเร็จ' }, { status: 500 });
+    if (!saved)
+      return Response.json({ error: 'บันทึกรายการไม่สำเร็จ' }, { status: 500 });
     await db
       .prepare(`update patients set urgency = ?, updated_at = ? where id = ?`)
       .bind(urgency, patient.now, patient.id)
@@ -261,9 +311,13 @@ export async function POST(request: Request) {
       )
       .bind(patient.id, reply, patient.now)
       .run();
-    const notified = await pushToChat(lineProfile.userId, reply).catch(() => false);
+    const notified = await pushToChat(lineProfile.userId, reply).catch(
+      () => false,
+    );
     return Response.json({
-      message: notified ? reply : `${reply}\nส่งข้อความยืนยันเข้า LINE ไม่สำเร็จ กรุณาเก็บเลขรายการนี้ไว้`,
+      message: notified
+        ? reply
+        : `${reply}\nส่งข้อความยืนยันเข้า LINE ไม่สำเร็จ กรุณาเก็บเลขรายการนี้ไว้`,
       urgency,
     });
   }
@@ -285,6 +339,9 @@ export async function POST(request: Request) {
       { error: `ข้อมูลยังไม่ครบ กรุณากรอกเพิ่มอีก ${missing.length} ช่อง` },
       { status: 400 },
     );
+  if (Object.values(values).some((value) => value.length > 1500))
+    return Response.json({ error: 'ข้อความยาวเกินกำหนด' }, { status: 400 });
+  const patient = await savePatient();
   let urgency: Urgency = classify(Object.values(values).join(' '));
   if (values.severity === 'รุนแรงมาก' || values.urination === 'ปัสสาวะไม่ออก')
     urgency = 'red';
@@ -312,7 +369,11 @@ export async function POST(request: Request) {
     )
     .bind(patient.id, confirmation, patient.now)
     .run();
-  await pushToChat(lineProfile.userId, confirmation);
+  if (!(await pushToChat(lineProfile.userId, confirmation).catch(() => false)))
+    return Response.json({
+      message: confirmation + '\nยังยืนยันการส่งข้อความเข้า LINE ไม่ได้',
+      urgency,
+    });
   return Response.json({
     message: 'ข้อมูลอาการถูกบันทึกและส่งข้อความยืนยันเข้าแชทแล้ว',
     urgency,

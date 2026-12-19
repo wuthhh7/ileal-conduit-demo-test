@@ -38,7 +38,7 @@ async function replyLine(replyToken: string | undefined, messages: unknown[]) {
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify({ replyToken, messages }),
   });
-  if (!response.ok) console.error('LINE reply failed', response.status, await response.text());
+  if (!response.ok) console.error('LINE reply failed', response.status);
 }
 
 async function getLineProfile(lineUserId: string) {

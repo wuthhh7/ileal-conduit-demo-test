@@ -367,11 +367,21 @@
   border-radius: 14px;
   background: var(--accent-wash);
 }
-.dashboardKpis article > div > span { font-size: 0.9375rem; }
-.dashboardKpis .kpiValue b { font-size: 1.875rem; }
-.dashboardKpis article > div > small { margin-top: 4px; }
-.content .dashboardCard > header h2 { font-size: 1.125rem; }
-.content .dashboardCard > header { padding: 14px 18px; }
+.dashboardKpis article > div > span {
+  font-size: 0.9375rem;
+}
+.dashboardKpis .kpiValue b {
+  font-size: 1.875rem;
+}
+.dashboardKpis article > div > small {
+  margin-top: 4px;
+}
+.content .dashboardCard > header h2 {
+  font-size: 1.125rem;
+}
+.content .dashboardCard > header {
+  padding: 14px 18px;
+}
 .dashboardKpis article.dashboardKpi_success {
   background: var(--normal-wash);
 }
@@ -1222,9 +1232,13 @@
   margin: 4px 0 10px;
   color: var(--secondary-ink);
 }
-.issueHistoryItem h3 { overflow-wrap: anywhere; }
+.issueHistoryItem h3 {
+  overflow-wrap: anywhere;
+}
 @media (max-width: 800px) {
-  .historyConversation { grid-template-columns: minmax(0, 1fr); }
+  .historyConversation {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .historyConversation p {
   font-size: 1rem;
@@ -1347,7 +1361,9 @@
   margin-left: 12px;
   font-size: 1.4rem;
 }
-.queueSummary svg { width: 20px; }
+.queueSummary svg {
+  width: 20px;
+}
 .issueTableWrap {
   overflow-x: auto;
   border: 1px solid var(--line);
@@ -1384,10 +1400,21 @@
 .issueTable th:nth-child(5) {
   width: 10.5rem;
 }
-.issueTable th:nth-child(6) { width: 9.5rem; }
-.issueTable th:nth-child(7) { width: 9.5rem; }
-.issueTable thead th { background: #165e54; color: #fff; }
-.issueListRow td:first-child { font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
+.issueTable th:nth-child(6) {
+  width: 9.5rem;
+}
+.issueTable th:nth-child(7) {
+  width: 9.5rem;
+}
+.issueTable thead th {
+  background: #165e54;
+  color: #fff;
+}
+.issueListRow td:first-child {
+  font-weight: 700;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
 .issueTable th {
   background: var(--surface-muted);
   color: var(--secondary-ink);
@@ -2389,8 +2416,12 @@
   animation: updatePulse 2s ease-out infinite;
 }
 @keyframes updatePulse {
-  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--normal) 50%, transparent); }
-  to { box-shadow: 0 0 0 9px transparent; }
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--normal) 50%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 9px transparent;
+  }
 }
 .motionSwitch {
   margin-left: auto;
@@ -2409,9 +2440,15 @@
   border-radius: 50%;
   transition: transform 240ms ease;
 }
-.app[data-motion='on'] .motionSwitch { background: #13766b; }
-.app[data-motion='on'] .motionSwitch::before { transform: translateX(16px); }
-.app[data-motion='on'] .issueHistoryItem { animation: surfaceEnter 450ms ease-out backwards; }
+.app[data-motion='on'] .motionSwitch {
+  background: #13766b;
+}
+.app[data-motion='on'] .motionSwitch::before {
+  transform: translateX(16px);
+}
+.app[data-motion='on'] .issueHistoryItem {
+  animation: surfaceEnter 450ms ease-out backwards;
+}
 .app[data-motion='off'] *,
 .app[data-motion='off'] *::before,
 .app[data-motion='off'] *::after {
@@ -2432,11 +2469,17 @@
 .app[data-motion='on'] .content > :nth-child(3) {
   animation-delay: 130ms;
 }
-.dashboardKpis article, .queueSummary a, .issueReviewButton {
-  transition: translate 180ms ease, box-shadow 180ms ease;
+.dashboardKpis article,
+.queueSummary a,
+.issueReviewButton {
+  transition:
+    translate 180ms ease,
+    box-shadow 180ms ease;
 }
 @media (hover: hover) {
-  .dashboardKpis article:hover, .queueSummary a:hover, .issueReviewButton:hover {
+  .dashboardKpis article:hover,
+  .queueSummary a:hover,
+  .issueReviewButton:hover {
     translate: 0 -3px;
     box-shadow: 0 6px 14px rgb(15 57 76 / 12%);
   }
@@ -2849,9 +2892,6 @@
    aligned with the avatar via the flex container's static position. */
 @media (hover: hover) and (pointer: fine) {
   .tablePanel,
-  .issueFrame,
-  .overviewTableCard,
-  .attentionCard,
   .patientInfoPanel {
     position: relative;
     margin-inline-start: 72px;
@@ -2894,10 +2934,353 @@
     opacity: 0;
     transition: opacity 120ms ease;
   }
-  :is(.patientTable tr, .issueListRow, .dashboardTable tr, .attentionRow, .patientInfoPanel):is(:hover, :focus-within) .patientAction {
+  :is(
+      .patientTable tr,
+      .issueListRow,
+      .dashboardTable tr,
+      .attentionRow,
+      .patientInfoPanel
+    ):is(:hover, :focus-within)
+    .patientAction {
     pointer-events: auto;
   }
-  :is(.patientTable tr, .issueListRow, .dashboardTable tr, .attentionRow, .patientInfoPanel):is(:hover, :focus-within) .patientAction button[aria-haspopup='dialog'] {
+  :is(
+      .patientTable tr,
+      .issueListRow,
+      .dashboardTable tr,
+      .attentionRow,
+      .patientInfoPanel
+    ):is(:hover, :focus-within)
+    .patientAction
+    button[aria-haspopup='dialog'] {
     opacity: 1;
+  }
+}
+
+/* Shared controls for login and the staff queue. */
+.passwordField {
+  position: relative;
+  margin-top: -16px;
+}
+.passwordField input {
+  padding-right: 50px;
+}
+.passwordField button {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+.queueMenu {
+  position: relative;
+  flex: none;
+  z-index: 25;
+}
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent);
+}
+.bell[aria-expanded='true'],
+.bell:hover {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+}
+.bell b {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 20px;
+  background: #126555;
+  color: white;
+  font-size: 12px;
+  line-height: 20px;
+  border: 2px solid var(--canvas);
+}
+.bell b[data-urgent='true'] {
+  background: #b83544;
+}
+.app[data-motion='on'] .bell b {
+  animation: counterIn 340ms ease-out;
+}
+@keyframes counterIn {
+  0% {
+    transform: scale(0.7);
+  }
+  65% {
+    transform: scale(1.12);
+  }
+}
+.queuePanel {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: min(356px, calc(100vw - 32px));
+  max-height: min(70dvh, 510px);
+  overflow-y: auto;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 15px 50px #0f352c26;
+}
+.app[data-motion='on'] .queuePanel {
+  animation: surfaceEnter 200ms ease-out;
+}
+.queuePanel header,
+.queuePanel a,
+.queuePanel p {
+  display: flex;
+  align-items: center;
+  padding: 14px 18px;
+  gap: 12px;
+}
+.queuePanel header {
+  justify-content: space-between;
+  background: var(--surface-muted);
+}
+.queuePanel header small {
+  color: var(--urgent);
+  font-weight: 600;
+}
+.queuePanel a {
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+.queuePanel a:last-child {
+  color: var(--accent);
+}
+.queuePanel a:hover {
+  background: var(--accent-wash);
+}
+.queuePanel time {
+  display: block;
+  color: var(--secondary-ink);
+  font-weight: 400;
+}
+.queuePanel svg {
+  margin-left: auto;
+  color: var(--accent);
+}
+.offline {
+  padding: 12px 18px;
+  color: var(--watch);
+  background: var(--watch-wash);
+  margin: 0 16px 16px;
+  border-radius: 12px;
+}
+.offline button,
+.clearFilters {
+  color: var(--accent);
+  font-weight: 650;
+  text-decoration: underline;
+}
+.issueTable .issueListRow time {
+  white-space: normal;
+}
+.issueReplyForm textarea {
+  width: 100%;
+  min-width: 0;
+}
+.issueReviewPatient,
+.issueBody,
+.issueReplyForm {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .header {
+    align-items: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+    padding: 18px 16px;
+  }
+  .headerIdentity {
+    flex: 1;
+  }
+  .headerIdentity h1 {
+    font-size: 1.24rem;
+    overflow-wrap: anywhere;
+  }
+  .headerIdentity p,
+  .refreshButton span {
+    display: none;
+  }
+  .refreshButton {
+    padding: 0;
+    width: 44px;
+    margin: 0;
+  }
+  .queuePanel {
+    right: -54px;
+  }
+  .queueSummary {
+    gap: 8px;
+  }
+  .queueSummary a {
+    gap: 6px;
+    flex: 1;
+    justify-content: center;
+    font-size: 0.875rem;
+    padding: 10px 5px;
+  }
+  .queueSummary b {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+  .queueSummary svg {
+    display: none;
+  }
+  .issueFrame {
+    margin: 0;
+  }
+  .issueTableWrap {
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .issueTable,
+  .issueTable tbody,
+  .issueExpandedRow,
+  .issueExpandedRow > td {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .issueTable thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .issueListRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 16px;
+    border-radius: 14px;
+    margin-top: 12px;
+  }
+  .issueListRow > td {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  .issueListRow > td:nth-child(2),
+  .issueListRow > td:nth-child(7) {
+    justify-self: end;
+  }
+  .issueListRow > td:nth-child(3),
+  .issueListRow > td:nth-child(4) {
+    grid-column: 1/-1;
+  }
+  .issueListRow > td:nth-child(5) {
+    grid-column: 1/-1;
+    color: var(--secondary-ink);
+  }
+  .issueListRow .patientAction {
+    position: static;
+    width: auto;
+    padding: 0;
+    pointer-events: auto;
+  }
+  .issueListRow .patientAction button[aria-haspopup='dialog'] {
+    opacity: 1;
+  }
+  .issueExpandedRow {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-top: 6px;
+  }
+  .issueExpandedRow > td > * {
+    width: 100%;
+  }
+  .issueReviewContext {
+    grid-template-columns: 1fr;
+    padding: 10px;
+    gap: 10px;
+  }
+  .issueReviewContext .issueBody,
+  .issueReviewPatient {
+    padding: 12px;
+  }
+  .issueReviewFacts {
+    gap: 8px;
+    font-size: 0.9375rem;
+  }
+  .issueReviewButton {
+    min-height: 44px;
+  }
+  .issueReplyForm button {
+    justify-self: stretch;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+  .issueTable th:first-child {
+    width: 9rem;
+  }
+  :is(.issueListRow, .attentionRow, .overviewTableCard) .patientAction {
+    position: static;
+    width: auto;
+    padding: 0;
+    pointer-events: auto;
+  }
+  :is(.issueListRow, .attentionRow, .overviewTableCard)
+    .patientAction
+    button[aria-haspopup='dialog'] {
+    opacity: 1;
+  }
+  .attentionCard .attentionList {
+    padding-inline-start: 14px;
+  }
+  .attentionRow > a {
+    padding-inline-start: 8px;
+  }
+}
+@media (max-width: 760px), (max-height: 780px) {
+  .app:has(.queuePanel) .toastViewport {
+    visibility: hidden;
+  }
+}
+@media (max-width: 760px) {
+  .app .attentionRow .patientAction,
+  .app .overviewTableCard .patientAction {
+    position: static;
+    width: auto;
+    pointer-events: auto;
+    padding: 0;
+  }
+  .app .attentionRow .patientAction button,
+  .app .overviewTableCard .patientAction button {
+    opacity: 1;
+  }
+  .attentionRow > a {
+    padding-inline: 0;
+  }
+}
+@media (max-width: 760px) {
+  .app:has(.issueReplyForm textarea:focus) .toastViewport {
+    visibility: hidden;
+  }
+  .toastViewport {
+    max-height: 42dvh;
+    overflow-y: auto;
+  }
+  .dashboardToast {
+    padding: 12px;
   }
 }

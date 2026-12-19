@@ -180,7 +180,7 @@ function PatientRow({
   patient,
   reload,
 }: {
-  reload: () => Promise<void>;
+  reload: () => Promise<unknown>;
   patient: Patient & { latestIssueAt: string | null; issueCount: number };
 }) {
   return (

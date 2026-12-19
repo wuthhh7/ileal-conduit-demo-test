@@ -23,7 +23,7 @@ flowchart LR
 ```
 
 - Next.js 16 App Router / React 19 / TypeScript / Tailwind CSS / Recharts
-- Netlify builds from GitHub `main`; Neon stores patients, messages, issues, assessments, video metadata and content events.
+- Netlify builds from GitHub `main`; Neon stores patients, messages, issues, video metadata and content events.
 - Uploaded videos and posters use **Netlify Blobs** in the site-wide `patient-education-media` store. Files persist across deploys. Bundled clips under `public/videos` are served by Netlify's CDN.
 - Uploads use authenticated 3 MB chunks, retries and finalization. Only complete files become public at `/media/:id`. The Edge Function supports byte ranges for seeking, HEAD and conditional requests, and streams without buffering an entire clip in a serverless response.
 - `lib/server-db.ts` is a PostgreSQL adapter. The legacy `getD1()` name does not mean Cloudflare D1 is used.
@@ -72,6 +72,17 @@ node scripts/verify-netlify-media.mjs https://ileal-conduit-dashboard.netlify.ap
 ```
 
 Webhook: `/api/line/webhook`; LIFF endpoints: `/liff/profile` และ `/liff/symptom` ใช้ URL HTTPS ของ deployment จากนั้นกด Verify ใน LINE Developers Console
+
+## ก่อนอัปเดตระบบ
+
+1. สำรองข้อมูลและตรวจสอบว่า `DATABASE_URL` ใน environment ของ shell ชี้ไปยังฐานทดสอบที่ต้องการ แล้วเรียก `pnpm db:init` **ก่อนเริ่มแอปเวอร์ชันนี้** สคริปต์อ่าน `sql/schema.sql` และเพิ่มตารางเซสชัน ตัวนับการเข้าสู่ระบบ และคอลัมน์สำหรับการตอบกลับโดยไม่ลบข้อมูลเดิม คำสั่งนี้ไม่ได้โหลด `.env.local` อัตโนมัติ
+2. กำหนด `DASHBOARD_USERNAME` (ค่าเริ่มต้น `admin`) และ `DASHBOARD_PASSWORD` ทางฝั่งเซิร์ฟเวอร์ คุกกี้เก่าจะใช้ไม่ได้ เซสชันใหม่หมดอายุใน 8 ชั่วโมงหรือถูกเพิกถอนเมื่อออกจากระบบ เปลี่ยนรหัสผ่านเพื่อยกเลิกสิทธิ์ของเซสชันเดิม ใช้ HTTPS ใน production
+3. การเข้าสู่ระบบจำกัด 10 ครั้งใน 5 นาทีและรีเซ็ตเมื่อสำเร็จ เมื่อ `NETLIFY=true` ระบบใช้ IP จาก `x-nf-client-connection-ip` เปิดใช้เฉพาะหลัง proxy ที่เขียนทับ header นี้ กรณีอื่นใช้โควตาร่วมกัน ควรตั้ง rate limit ที่ edge และแยกบัญชีเจ้าหน้าที่ก่อนใช้กับข้อมูลจริง
+4. ตั้ง URL ของ LIFF ในรูป `https://liff.line.me/<channel>-<app>` ให้ตรงกับแบบฟอร์ม ระบบตรวจช่องและอายุ token บนเซิร์ฟเวอร์ หลีกเลี่ยงการบันทึก URL คำขอยืนยันลง log
+5. เมื่อเปิดแดชบอร์ด คิวงานจะอัปเดตทุก 10 วินาทีและเมื่อกลับมาที่แท็บ ข้อมูลหน้าอื่นรีเฟรชเมื่อคิวเปลี่ยนหรือทุกนาที การแจ้งเตือนอยู่ในหน้าเว็บเท่านั้น
+6. ถ้า LINE ยังไม่ยืนยันการตอบกลับ ให้รอ 15 วินาทีแล้วส่งคำตอบเดิมซ้ำ ระบบใช้ retry key เดิมและล็อกข้อความไว้ เมื่อเกิน 23 ชั่วโมงต้องให้ผู้ดูแลตรวจสอบการส่งกับประวัติจริงก่อนแก้รายการ ห้ามล้างคีย์เพื่อส่งซ้ำโดยไม่ตรวจสอบ การที่ LINE รับคำขอไม่ได้ยืนยันว่าผู้รับอ่านข้อความแล้ว
+
+ทดสอบบน staging ด้วยบัญชีทดสอบทั้งฝั่ง LIFF และ LINE OA ก่อนเปิดใช้ ตรวจคุกกี้ การหมดอายุ คิวขณะออฟไลน์ การส่งซ้ำ และสิทธิ์เข้าถึงรูปแนบ ทบทวนสิทธิ์เข้าถึงข้อมูล ระยะเวลาจัดเก็บ การสำรองข้อมูล และกฎคัดกรองกับทีมดูแลผู้ป่วยก่อนใช้งานจริง
 
 ## Automated checks
 

@@ -201,7 +201,7 @@ export function getRuntimeConfig() {
   return {
     lineSecret: process.env.LINE_CHANNEL_SECRET || '',
     lineToken: process.env.LINE_CHANNEL_ACCESS_TOKEN || '',
-    dashboardUsername: 'admin',
+    dashboardUsername: process.env.DASHBOARD_USERNAME?.trim() || 'admin',
     dashboardPassword: process.env.DASHBOARD_PASSWORD || '',
     nursePhone: process.env.NURSE_PHONE || 'รอระบุเบอร์พยาบาล',
     publicBaseUrl: process.env.PUBLIC_BASE_URL || '',

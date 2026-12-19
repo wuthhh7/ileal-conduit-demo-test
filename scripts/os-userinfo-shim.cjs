@@ -1,4 +1,4 @@
-const os = require('node:os');
+const os = process.getBuiltinModule('node:os');
 try {
   os.userInfo();
 } catch {

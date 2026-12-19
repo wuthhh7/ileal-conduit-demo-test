@@ -4,7 +4,6 @@ export type Suspension = {version:number;active:boolean;until:string|null;reason
 export type Patient = {
   suspension?: Suspension | null;
   id: string;
-  lineUserId: string;
   displayName: string;
   avatarUrl: string | null;
   urgency: Urgency;
@@ -21,23 +20,6 @@ export type Patient = {
   symptomUpdatedAt: string | null;
 };
 
-export type Assessment = {
-  count: number;
-  averageOverall: number;
-  averageEase: number;
-  averageUsefulness: number;
-  positiveRate: number;
-  distribution: { score: number; count: number }[];
-  recent: {
-    id: number;
-    overall: number;
-    ease: number;
-    usefulness: number;
-    comment: string | null;
-    createdAt: string;
-  }[];
-};
-
 export type Issue = {
   patientAge?: number | null;
   patientPhone?: string | null;
@@ -46,7 +28,6 @@ export type Issue = {
   id: string;
   patientId: string;
   suspension?: Suspension | null;
-  lineUserId: string;
   displayName: string;
   avatarUrl: string | null;
   subject: string;
@@ -55,7 +36,8 @@ export type Issue = {
   onset: string | null;
   urgency: Urgency;
   status: 'unanswered' | 'in_progress' | 'answered';
-  imageData: string | null;
+  hasImage?: boolean;
+  pendingReply?: string | null;
   replyText: string | null;
   createdAt: string;
   repliedAt: string | null;
@@ -89,7 +71,6 @@ export type ContentAnalytics = {
 
 export type DashboardSummary = {
   patients: Patient[];
-  assessments: Assessment;
   issues: Issue[];
   issueAnalytics: {
     answered: number;
@@ -102,13 +83,7 @@ export type DashboardSummary = {
 export type PatientDetailData = {
   patient: Patient;
   issues: Issue[];
-  messages: {
-    id: number;
-    role: string;
-    body: string;
-    reason: string | null;
-    createdAt: string;
-  }[];
+
 };
 
 export const urgencyLabel: Record<Urgency, string> = {

@@ -20,9 +20,9 @@ export async function GET(
     ensureIssueUrgencyData(),
   ]);
   const db = getD1();
-  const [patient, messages, issues] = await Promise.all([
+  const [patient, issues] = await Promise.all([
     db
-      .prepare(`select ${suspensionFields('patients')}, id, line_user_id as "lineUserId", display_name as "displayName", avatar_url as "avatarUrl", urgency, status, age, phone, procedure,
+      .prepare(`select ${suspensionFields('patients')}, id, display_name as "displayName", avatar_url as "avatarUrl", urgency, status, age, phone, procedure,
       discharge_date as "dischargeDate", discharge_day as "dischargeDay", created_at as "createdAt", updated_at as "updatedAt",
       (select count(*) from messages where patient_id = patients.id) as "messageCount",
       (select body from messages where patient_id = patients.id and role = 'user' and (body like 'แจ้งอาการผ่านแบบฟอร์ม%' or body like 'ส่งแบบฟอร์มแจ้งอาการ%') order by id desc limit 1) as "symptomSummary",
@@ -31,14 +31,8 @@ export async function GET(
       .bind(id)
       .first(),
     db
-      .prepare(
-        `select id, role, body, reason, created_at as "createdAt" from messages where patient_id = ? order by id asc`,
-      )
-      .bind(id)
-      .all(),
-    db
-      .prepare(`select i.id, i.patient_id as "patientId", p.line_user_id as "lineUserId", p.display_name as "displayName", p.avatar_url as "avatarUrl",
-      i.subject, i.category, i.detail, i.onset, i.urgency, i.status, i.reply_text as "replyText", i.image_data as "imageData",
+      .prepare(`select i.id, i.patient_id as "patientId", p.display_name as "displayName", p.avatar_url as "avatarUrl",
+      i.subject, i.category, i.detail, i.onset, i.urgency, i.status, i.reply_text as "replyText", (i.image_data is not null) as "hasImage",
       i.created_at as "createdAt", i.replied_at as "repliedAt"
       from issues i join patients p on p.id = i.patient_id where i.patient_id = ? order by i.created_at desc`)
       .bind(id)
@@ -54,7 +48,7 @@ export async function GET(
         typeof issue.repliedAt === 'string' ? issue.repliedAt : null,
       ),
     })),
-    messages: messages.results,
+
   });
 }
 
@@ -71,7 +65,7 @@ export async function PATCH(
   if (!(await isDashboardAuthorized(request)))
     return Response.json({ error: 'unauthorized' }, { status: 401 });
   const { id } = await context.params;
-  const body = (await request.json().catch(() => ({}))) as { status?: string };
+  const body = ((await request.json().catch(() => null)) ?? {}) as { status?: string };
   if (
     !['awaiting_staff', 'in_progress', 'resolved'].includes(body.status || '')
   )

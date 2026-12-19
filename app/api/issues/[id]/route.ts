@@ -1,37 +1,83 @@
 import { isDashboardAuthorized } from '@/lib/dashboard-auth';
 import { nurseReplyLineMessage } from '@/lib/line-messages';
-import { getD1, getRuntimeConfig } from '@/lib/server-db';
+import { pushLine } from '@/lib/line-push';
+import { readJsonObject } from '@/lib/request-body';
+import { getD1 } from '@/lib/server-db';
 
-async function pushLineReply(userId: string, text: string) {
-  const token = getRuntimeConfig().lineToken;
-  if (!token) return false;
-  const response = await fetch('https://api.line.me/v2/bot/message/push', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ to: userId, messages: [{ type: 'text', text }] }),
-  });
-  if (!response.ok) console.error('LINE nurse reply failed', response.status, await response.text());
-  return response.ok;
-}
-
-export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
-  if (!(await isDashboardAuthorized(request))) return Response.json({ error: 'unauthorized' }, { status: 401 });
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  if (!(await isDashboardAuthorized(request)))
+    return Response.json({ error: 'unauthorized' }, { status: 401 });
   const { id } = await context.params;
-  const body = await request.json().catch(() => ({})) as { reply?: unknown };
-  const reply = typeof body.reply === 'string' ? body.reply.trim() : '';
-  if (!reply || reply.length > 2000) return Response.json({ error: 'กรุณากรอกคำตอบไม่เกิน 2,000 ตัวอักษร' }, { status: 400 });
+  const body = await readJsonObject(request, 16384);
+  const reply = typeof body?.reply === 'string' ? body.reply.trim() : '';
+  if (!/^[1-9]\d{0,17}$/.test(id) || !reply || reply.length > 2000)
+    return Response.json(
+      { error: 'กรุณาตรวจเลขรายการและกรอกคำตอบไม่เกิน 2,000 ตัวอักษร' },
+      { status: 400 },
+    );
 
   const db = getD1();
-  const issue = await db.prepare(`select i.id, i.patient_id as "patientId", i.subject, i.status,
-    p.line_user_id as "lineUserId" from issues i join patients p on p.id = i.patient_id where i.id = ?`).bind(id).first<{ id: string; patientId: string; subject: string; status: string; lineUserId: string }>();
-  if (!issue) return Response.json({ error: 'ไม่พบเรื่องนี้' }, { status: 404 });
-  if (issue.status === 'answered') return Response.json({ error: 'เรื่องนี้ตอบกลับแล้ว' }, { status: 409 });
-
+  // The first writer reserves the text and key together. An ambiguous failure
+  // can only replay the same payload, within LINE's 24-hour deduplication window.
+  const issue = await db
+    .prepare(`update issues i set
+    reply_key = coalesce(i.reply_key, ?::uuid),
+    reply_started_at = coalesce(i.reply_started_at, now()), pending_reply = ?, reply_attempt_at = now()
+    from patients p where p.id = i.patient_id and i.id = ?
+    and i.status in ('unanswered','in_progress') and
+    (i.reply_key is null or (i.pending_reply = ? and i.reply_started_at > now() - interval '23 hours'
+      and i.reply_attempt_at < now() - interval '15 seconds'))
+    returning i.id, i.subject, i.reply_key as "key", p.line_user_id as "lineUserId"`)
+    .bind(crypto.randomUUID(), reply, id, reply)
+    .first<{ id: string; subject: string; key: string; lineUserId: string }>();
+  if (!issue) {
+    const existing = await db
+      .prepare('select status from issues where id = ?')
+      .bind(id)
+      .first<{ status: string }>();
+    if (!existing)
+      return Response.json({ error: 'ไม่พบเรื่องนี้' }, { status: 404 });
+    return Response.json(
+      {
+        error:
+          existing.status === 'answered'
+            ? 'เรื่องนี้ตอบกลับแล้ว'
+            : 'มีคำตอบรอยืนยัน กรุณารีเฟรชและตรวจสอบการส่งก่อนตอบอีกครั้ง',
+      },
+      { status: 409 },
+    );
+  }
   const lineMessage = nurseReplyLineMessage(issue.id, issue.subject, reply);
-  if (!(await pushLineReply(issue.lineUserId, lineMessage))) return Response.json({ error: 'ส่งข้อความเข้า LINE ไม่สำเร็จ เรื่องยังไม่ถูกปิด' }, { status: 502 });
-
+  const delivery = await pushLine(issue.lineUserId, lineMessage, issue.key);
+  if (delivery !== 'accepted') {
+    if (delivery === 'rejected') {
+      await db
+        .prepare(`update issues set reply_key=null, reply_started_at=null, pending_reply=null, reply_attempt_at=null
+        where id=? and reply_key=? and status <> 'answered' and reply_started_at=reply_attempt_at`)
+        .bind(id, issue.key)
+        .run();
+    }
+    return Response.json(
+      {
+        error:
+          delivery === 'rejected'
+            ? 'LINE ไม่รับข้อความ เรื่องนี้ยังเปิดอยู่'
+            : 'ยังยืนยันการส่งไม่ได้ กรุณารอ 15 วินาทีแล้วส่งข้อความเดิมอีกครั้ง',
+      },
+      { status: 502 },
+    );
+  }
   const now = new Date().toISOString();
-  await db.prepare(`update issues set status = 'answered', reply_text = ?, replied_at = ? where id = ? and status in ('unanswered', 'in_progress')`).bind(reply, now, id).run();
-  await db.prepare(`insert into messages (patient_id, role, body, reason, created_at) values (?, 'nurse', ?, 'ตอบกลับปัญหาจาก Dashboard', ?)`).bind(issue.patientId, lineMessage, now).run();
+  await db
+    .prepare(`with answered as (
+      update issues set status='answered', reply_text=pending_reply, pending_reply=null, replied_at=?
+      where id=? and reply_key=? and status in ('unanswered','in_progress') returning patient_id
+    ) insert into messages (patient_id, role, body, reason, created_at)
+      select patient_id, 'nurse', ?, 'ตอบกลับปัญหาจาก Dashboard', ? from answered`)
+    .bind(now, id, issue.key, lineMessage, now)
+    .run();
   return Response.json({ ok: true });
 }

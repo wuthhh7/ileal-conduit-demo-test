@@ -1,9 +1,10 @@
-export async function POST() {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return new Response(JSON.stringify({ ok: true }), {
-    headers: {
-      'content-type': 'application/json',
-      'set-cookie': `dashboard_session=; Path=/; HttpOnly${secure}; SameSite=Lax; Max-Age=0`,
-    },
-  });
+import { revokeSession, sameOrigin, sessionCookie } from '@/lib/dashboard-auth';
+
+export async function POST(request: Request) {
+  if (!sameOrigin(request)) return new Response(null, { status: 403 });
+  await revokeSession(request);
+  return Response.json(
+    { ok: true },
+    { headers: { 'set-cookie': sessionCookie('') } },
+  );
 }

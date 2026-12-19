@@ -10,6 +10,8 @@ vi.mock('@/lib/server-db', () => ({
   getD1: () => ({ prepare }),
   getRuntimeConfig: () => ({
     lineSecret: 'test',
+    liffProfileUrl:'https://liff.line.me/123-profile',
+    liffSymptomUrl:'https://liff.line.me/123-report',
     lineToken: 'test',
     nursePhone: '000',
     dashboardUsername: 'nurse',
@@ -65,7 +67,8 @@ it.each([24, 168, null, 0])(
 it.each(['profile', 'report', 'symptom'])(
   'blocks LIFF %s using verified identity',
   async (kind) => {
-    network.mockResolvedValueOnce(Response.json({ userId: 'A' }));
+    network.mockResolvedValueOnce(Response.json({client_id:'123',expires_in:60}))
+      .mockResolvedValueOnce(Response.json({ userId: 'A' }));
     first.mockResolvedValueOnce({ active: true, id: 3 });
     const res = await intake(post({ kind, accessToken: 'test', data: { userId: 'B' } }));
     expect(res.status).toBe(403);

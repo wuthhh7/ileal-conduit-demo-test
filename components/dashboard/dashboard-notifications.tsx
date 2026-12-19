@@ -11,7 +11,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { DashboardSummary } from './types';
+import { DashboardLogin } from './dashboard-login';
+import type { Urgency } from './types';
+type QueueItem = { id: string; urgency: Urgency; createdAt: string };
 import styles from './dashboard.module.css';
 
 type NotificationTone = 'info' | 'success' | 'urgent';
@@ -32,6 +34,9 @@ type NotificationContextValue = {
   notify: (notification: NotificationInput) => void;
   dismiss: (id: number) => void;
   toasts: DashboardToast[];
+  queue: QueueItem[];
+  offline: boolean;
+  sync: () => Promise<void>;
 };
 
 const NOTIFICATION_EVENT = 'ilieal:dashboard-notification';
@@ -46,11 +51,16 @@ export function DashboardNotificationProvider({
   children: ReactNode;
 }) {
   const [toasts, setToasts] = useState<DashboardToast[]>([]);
+  const [queue, setQueue] = useState<QueueItem[]>([]);
+  const [offline, setOffline] = useState(false);
+  const [locked, setLocked] = useState<boolean | null>(null);
+  const active = useRef<AbortController | null>(null);
   const nextId = useRef(0);
   const timers = useRef(new Map<number, number[]>());
   const knownIssueIds = useRef<Set<string> | null>(null);
 
   const dismiss = useCallback((id: number) => {
+    timers.current.get(id)?.forEach((timer) => window.clearTimeout(timer));
     setToasts((current) =>
       current.map((toast) =>
         toast.id === id ? { ...toast, closing: true } : toast,
@@ -60,8 +70,7 @@ export function DashboardNotificationProvider({
       setToasts((current) => current.filter((toast) => toast.id !== id));
       timers.current.delete(id);
     }, 220);
-    const currentTimers = timers.current.get(id) || [];
-    timers.current.set(id, [...currentTimers, removeTimer]);
+    timers.current.set(id, [removeTimer]);
   }, []);
 
   const notify = useCallback(
@@ -71,77 +80,105 @@ export function DashboardNotificationProvider({
         ...current.slice(-2),
         { id, tone, closing: false, ...notification },
       ]);
-      const dismissTimer = window.setTimeout(() => dismiss(id), 5_200);
+      if (tone === 'urgent' && notification.href) return;
+      const dismissTimer = window.setTimeout(
+        () => dismiss(id),
+        tone === 'urgent' ? 9000 : 5200,
+      );
       timers.current.set(id, [dismissTimer]);
     },
     [dismiss],
   );
 
-  useEffect(() => {
-    let disposed = false;
-    const activeTimers = timers.current;
-
-    async function checkForNewIssues() {
-      if (document.visibilityState === 'hidden') return;
-      try {
-        const response = await fetch('/api/dashboard', { cache: 'no-store' });
-        if (!response.ok || disposed) return;
-        const data = (await response.json()) as DashboardSummary;
-        const issueIds = new Set(data.issues.map((issue) => issue.id));
-
-        if (knownIssueIds.current) {
-          const newIssues = data.issues.filter(
-            (issue) =>
-              issue.status !== 'answered' &&
-              !knownIssueIds.current?.has(issue.id),
-          );
-          if (newIssues.length === 1) {
-            const issue = newIssues[0];
-            notify({
-              title:
-                issue.urgency === 'red' ? 'มีเรื่องเร่งด่วนใหม่' : 'มีปัญหาใหม่เข้ามา',
-              message: `${issue.displayName}: ${issue.subject}`,
-              tone: issue.urgency === 'red' ? 'urgent' : 'info',
-              href: `/dashboard/issues/unanswered#issue-${issue.id}`,
-            });
-          } else if (newIssues.length > 1) {
-            notify({
-              title: `มีปัญหาใหม่ ${newIssues.length} เรื่อง`,
-              message: 'เปิดรายการที่ยังไม่ตอบกลับเพื่อตรวจสอบ',
-              tone: newIssues.some((issue) => issue.urgency === 'red')
-                ? 'urgent'
-                : 'info',
-              href: '/dashboard/issues/unanswered',
-            });
-          }
+  const sync = useCallback(async () => {
+    active.current?.abort();
+    const controller = new AbortController();
+    active.current = controller;
+    try {
+      const response = await fetch('/api/dashboard/notifications', {
+        cache: 'no-store',
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(9000)]),
+      });
+      if (controller.signal.aborted) return;
+      if (response.status === 401) {
+        knownIssueIds.current = null;
+        setQueue([]);
+        setToasts([]);
+        setLocked(true);
+        return;
+      }
+      if (!response.ok) throw new Error('Queue unavailable');
+      const { issues } = (await response.json()) as { issues: QueueItem[] };
+      if (controller.signal.aborted) return;
+      const previous = knownIssueIds.current;
+      const ids = new Set(issues.map((issue) => issue.id));
+      if (previous) {
+        const added = issues.filter((issue) => !previous.has(issue.id));
+        if (added.length) {
+          const urgent = added.some((issue) => issue.urgency === 'red');
+          notify({
+            title: urgent ? 'มีเรื่องเร่งด่วนใหม่' : 'มีเรื่องใหม่จาก LINE',
+            message:
+              added.length === 1
+                ? `รายการ #${added[0].id} รอคำตอบจากพยาบาล`
+                : `มีเรื่องเข้ามาใหม่ ${added.length} เรื่อง`,
+            tone: urgent ? 'urgent' : 'info',
+            href:
+              '/dashboard/issues/unanswered' +
+              (added.length === 1 ? '#issue-' + added[0].id : ''),
+          });
         }
-        knownIssueIds.current = issueIds;
-      } catch {
-        // The page already reports connection errors; keep realtime checks quiet.
+        if (added.length || previous.size !== ids.size)
+          window.dispatchEvent(new Event('dashboard:queue-change'));
+        setToasts((current) =>
+          current.filter(
+            (item) =>
+              !item.href?.includes('#issue-') ||
+              ids.has(item.href.split('#issue-')[1]),
+          ),
+        );
       }
+      knownIssueIds.current = ids;
+      setQueue(issues);
+      setOffline(false);
+      setLocked(false);
+    } catch {
+      if (!controller.signal.aborted) {
+        setOffline(true);
+      }
+    } finally {
+      if (active.current === controller) active.current = null;
     }
+  }, [notify]);
 
-    const initialTimer = window.setTimeout(() => void checkForNewIssues(), 0);
-    const pollTimer = window.setInterval(
-      () => void checkForNewIssues(),
-      10_000,
-    );
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') void checkForNewIssues();
+  useEffect(() => {
+    const activeTimers = timers.current;
+    const check = () => {
+      if (!locked && !document.hidden && !active.current) void sync();
     };
-    document.addEventListener('visibilitychange', handleVisibility);
-
+    const initial = window.setTimeout(() => {
+      if (!knownIssueIds.current) check();
+    }, 0);
+    const timer = window.setInterval(check, 10_000);
+    const pageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) void sync();
+    };
+    window.addEventListener('pageshow', pageShow);
+    window.addEventListener('online', check);
+    document.addEventListener('visibilitychange', check);
     return () => {
-      disposed = true;
-      window.clearTimeout(initialTimer);
-      window.clearInterval(pollTimer);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      for (const toastTimers of activeTimers.values()) {
-        toastTimers.forEach((timer) => window.clearTimeout(timer));
-      }
+      active.current?.abort();
+      active.current = null;
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+      window.removeEventListener('online', check);
+      window.removeEventListener('pageshow', pageShow);
+      document.removeEventListener('visibilitychange', check);
+      for (const values of activeTimers.values())
+        values.forEach(window.clearTimeout);
       activeTimers.clear();
     };
-  }, [notify]);
+  }, [sync, locked]);
 
   useEffect(() => {
     const handleNotification = (event: Event) => {
@@ -154,8 +191,35 @@ export function DashboardNotificationProvider({
   }, [notify]);
 
   return (
-    <NotificationContext.Provider value={{ notify, dismiss, toasts }}>
-      {children}
+    <NotificationContext.Provider
+      value={{ notify, dismiss, toasts, queue, offline, sync }}
+    >
+      {locked === null ? (
+        <main className={styles.loginPage} aria-busy={!offline}>
+          {offline ? (
+            <div role="alert">
+              ตรวจสอบสิทธิ์ไม่ได้{' '}
+              <button
+                className={styles.clearFilters}
+                onClick={() => void sync()}
+              >
+                ลองอีกครั้ง
+              </button>
+            </div>
+          ) : (
+            'กำลังตรวจสอบสิทธิ์…'
+          )}
+        </main>
+      ) : locked ? (
+        <DashboardLogin
+          onSuccess={async () => {
+            await sync();
+            if (!knownIssueIds.current) throw new Error('Queue unavailable');
+          }}
+        />
+      ) : (
+        children
+      )}
     </NotificationContext.Provider>
   );
 }
@@ -190,6 +254,7 @@ export function DashboardToastViewport() {
         return (
           <article
             key={toast.id}
+            role={toast.tone === 'urgent' ? 'alert' : 'status'}
             className={`${styles.dashboardToast} ${styles[`toast_${toast.tone}`]}`}
             data-state={toast.closing ? 'closing' : 'open'}
           >

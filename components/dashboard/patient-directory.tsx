@@ -21,6 +21,7 @@ const PAGE_SIZE = 8;
 
 export function PatientDirectory() {
   const { data, needsLogin, error, loading, load } = useDashboardData();
+  const [scope,setScope] = useState('profiles');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
 
@@ -29,7 +30,8 @@ export function PatientDirectory() {
     const issues = data?.issues || [];
     return (data?.patients || [])
       // LINE events create patient records before the profile form saves the required age.
-      .filter((patient) => typeof patient.age === 'number' && patient.age > 0)
+      .filter((patient) => scope === 'blocked' ? patient.suspension?.active :
+        scope === 'unregistered' ? !patient.age : Number(patient.age) > 0)
       .map((patient) => {
         const patientIssues = issues.filter(
           (issue) => issue.patientId === patient.id,
@@ -62,7 +64,7 @@ export function PatientDirectory() {
           (b.latestIssueAt ? new Date(b.latestIssueAt).getTime() : 0) -
           (a.latestIssueAt ? new Date(a.latestIssueAt).getTime() : 0),
       );
-  }, [data, query]);
+  }, [data, query, scope]);
 
   const totalPages = Math.max(1, Math.ceil(patients.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -81,6 +83,11 @@ export function PatientDirectory() {
       {error && <div className={styles.error}>{error}</div>}
       <section className={styles.tablePanel}>
         <div className={styles.tableToolbar}>
+          <select aria-label="กรองบัญชี" value={scope} onChange={e=>{setScope(e.target.value);setPage(1)}} style={{padding:'8px',borderRadius:8,background:'var(--surface)',color:'var(--ink)',border:'1px solid var(--line)'}}>
+            <option value="profiles">ลงทะเบียนแล้ว</option>
+            <option value="blocked">ระงับอยู่</option>
+            <option value="unregistered">ยังไม่ลงทะเบียน</option>
+          </select>
           <label className={styles.tableSearch}>
             <Search aria-hidden="true" />
             <input
@@ -184,6 +191,7 @@ function PatientRow({
           />
           <div>
             <b>{patient.displayName}</b>
+            {patient.suspension?.active && <strong style={{color:"var(--ink)",display:"block"}}>⛔ ระงับอยู่</strong>}
           </div>
         </div>
       </th>

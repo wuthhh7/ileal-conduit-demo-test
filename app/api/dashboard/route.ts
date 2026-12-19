@@ -1,3 +1,4 @@
+import { ensureSuspensions, suspensionFields } from '@/lib/suspension';
 import { isDashboardAuthorized } from '@/lib/dashboard-auth';
 import {
   ensureContentAnalyticsTables,
@@ -21,6 +22,7 @@ export async function GET(request: Request) {
   if (!(await isDashboardAuthorized(request)))
     return Response.json({ error: 'unauthorized' }, { status: 401 });
   await Promise.all([
+    ensureSuspensions(),
     ensureVideoContentTable(),
     ensureContentAnalyticsTables(),
     ensureIssueUrgencyData(),
@@ -48,7 +50,7 @@ export async function GET(request: Request) {
     topVideos,
   ] = await Promise.all([
     db
-      .prepare(`select id, line_user_id as "lineUserId", display_name as "displayName", avatar_url as "avatarUrl", urgency, status, age, procedure,
+      .prepare(`select ${suspensionFields('patients')}, id, line_user_id as "lineUserId", display_name as "displayName", avatar_url as "avatarUrl", urgency, status, age, procedure,
       discharge_date as "dischargeDate", discharge_day as "dischargeDay", created_at as "createdAt", updated_at as "updatedAt",
       (select count(*) from messages where patient_id = patients.id) as "messageCount",
       (select body from messages where patient_id = patients.id and role = 'user' and (body like 'แจ้งอาการผ่านแบบฟอร์ม%' or body like 'ส่งแบบฟอร์มแจ้งอาการ%') order by id desc limit 1) as "symptomSummary",

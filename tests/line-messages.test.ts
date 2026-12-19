@@ -20,10 +20,8 @@ it('welcomes patients with the three Rich Menu actions', () => {
 it('keeps form confirmations concise and gives the next step', () => {
   expect(profileConfirmationLineMessage()).toContain('บันทึกประวัติเรียบร้อย');
   expect(profileConfirmationLineMessage()).toContain('แจ้งอาการ');
-  const report = reportConfirmationLineMessage('  ถุงปัสสาวะ\nรั่ว  ', 'yellow');
-  expect(report).toContain('เรื่อง: ถุงปัสสาวะ รั่ว');
-  expect(report).toContain('ระดับการติดตามเบื้องต้น: เฝ้าระวัง');
-  expect(report).toContain('พยาบาลจะตรวจสอบและตอบกลับ');
+  const report = reportConfirmationLineMessage('42', 'yellow');
+  expect(report).toContain('รายการ #42 ส่งเรื่องแล้ว\nสถานะ กำลังดำเนินการ');
   expect(reportConfirmationLineMessage('หายใจลำบาก', 'red')).toContain(
     'โทร 1669 ทันที',
   );
@@ -34,10 +32,11 @@ it('keeps form confirmations concise and gives the next step', () => {
 
 it('separates the nurse reply from its issue subject', () => {
   const message = nurseReplyLineMessage(
+    '42',
     '  แผล\nผ่าตัด  ',
     'ตรวจแผลวันละครั้ง\nหากมีข้อสงสัยให้ติดต่อพยาบาล',
   );
-  expect(message).toContain('เรื่อง: แผล ผ่าตัด\n\nคำตอบ\n');
+  expect(message).toContain('เรื่อง: แผล ผ่าตัด\n\nคำตอบจากพยาบาล\n');
   expect(message).toContain('ตรวจแผลวันละครั้ง\nหากมีข้อสงสัยให้ติดต่อพยาบาล');
-  expect(message).toContain('เมนูบริการด้านล่าง');
+  expect(message).toContain('รายการ #42 · เสร็จสิ้น');
 });

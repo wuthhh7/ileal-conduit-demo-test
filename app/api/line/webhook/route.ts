@@ -1,3 +1,4 @@
+import { blockedMessage } from '@/lib/suspension';
 import { getD1, getRuntimeConfig } from '@/lib/server-db';
 import { menuGuideLineMessage, welcomeLineMessage } from '@/lib/line-messages';
 import { classify } from '@/lib/triage';
@@ -84,6 +85,13 @@ export async function POST(request: Request) {
 
   for (const event of body.events || []) {
     if (!event.source?.userId) continue;
+    if (event.type === 'message') {
+      const notice = await blockedMessage(event.source.userId, true);
+      if (notice !== null) {
+        if (notice) await replyLine(event.replyToken, [{ type: 'text', text: notice }]);
+        continue;
+      }
+    }
     const patient = await ensurePatient(event.source.userId);
     if (!patient) continue;
     if (event.type === 'follow') {

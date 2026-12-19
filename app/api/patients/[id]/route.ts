@@ -1,3 +1,4 @@
+import { ensureSuspensions, suspensionFields, changeSuspension } from '@/lib/suspension';
 import { isDashboardAuthorized } from '@/lib/dashboard-auth';
 import {
   ensureIssueAttachmentColumn,
@@ -14,13 +15,14 @@ export async function GET(
     return Response.json({ error: 'unauthorized' }, { status: 401 });
   const { id } = await context.params;
   await Promise.all([
+    ensureSuspensions(),
     ensureIssueAttachmentColumn(),
     ensureIssueUrgencyData(),
   ]);
   const db = getD1();
   const [patient, messages, issues] = await Promise.all([
     db
-      .prepare(`select id, line_user_id as "lineUserId", display_name as "displayName", avatar_url as "avatarUrl", urgency, status, age, phone, procedure,
+      .prepare(`select ${suspensionFields('patients')}, id, line_user_id as "lineUserId", display_name as "displayName", avatar_url as "avatarUrl", urgency, status, age, phone, procedure,
       discharge_date as "dischargeDate", discharge_day as "dischargeDay", created_at as "createdAt", updated_at as "updatedAt",
       (select count(*) from messages where patient_id = patients.id) as "messageCount",
       (select body from messages where patient_id = patients.id and role = 'user' and (body like 'แจ้งอาการผ่านแบบฟอร์ม%' or body like 'ส่งแบบฟอร์มแจ้งอาการ%') order by id desc limit 1) as "symptomSummary",
@@ -54,6 +56,12 @@ export async function GET(
     })),
     messages: messages.results,
   });
+}
+
+export async function PUT(request: Request, context: { params: Promise<{id:string}> }) {
+  if (!(await isDashboardAuthorized(request))) return Response.json({error:'unauthorized'},{status:401});
+  if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return new Response(null,{status:415});
+  return changeSuspension(request,(await context.params).id);
 }
 
 export async function PATCH(

@@ -1,6 +1,8 @@
 export type Urgency = 'red' | 'yellow' | 'green';
 
+export type Suspension = {version:number;active:boolean;until:string|null;reason:string};
 export type Patient = {
+  suspension?: Suspension | null;
   id: string;
   lineUserId: string;
   displayName: string;
@@ -43,6 +45,7 @@ export type Issue = {
   patientDischargeDate?: string | null;
   id: string;
   patientId: string;
+  suspension?: Suspension | null;
   lineUserId: string;
   displayName: string;
   avatarUrl: string | null;

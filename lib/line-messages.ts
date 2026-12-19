@@ -56,6 +56,18 @@ export function symptomConfirmationLineMessage(
   ].join('\n');
 }
 
-export function nurseReplyLineMessage(id: string, reply: string) {
-  return `รายการ #${id} · เสร็จสิ้น\n${reply.trim()}`;
+export function nurseReplyLineMessage(
+  id: string,
+  subject: string,
+  reply: string,
+) {
+  const cleanSubject = subject.replace(/\s+/g, ' ').trim();
+  return [
+    `รายการ #${id} · เสร็จสิ้น`,
+    '',
+    `เรื่อง: ${cleanSubject}`,
+    '',
+    'คำตอบจากพยาบาล',
+    reply.trim(),
+  ].join('\n');
 }

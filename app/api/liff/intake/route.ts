@@ -1,3 +1,4 @@
+import { blockedMessage } from '@/lib/suspension';
 import { classify, classifyReport, REPORT_CATEGORIES, type Urgency } from '@/lib/triage';
 import {
   profileConfirmationLineMessage,
@@ -118,6 +119,10 @@ export async function POST(request: Request) {
       { status: 401 },
     );
 
+  if (body.kind !== 'profile-status') {
+    const notice = await blockedMessage(lineProfile.userId);
+    if (notice) return Response.json({code:'SUSPENDED', error:notice},{status:403});
+  }
   const db = getD1();
   if (body.kind === 'profile-status' || body.kind === 'report' || body.kind === 'symptom') {
     const profile = await db

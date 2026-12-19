@@ -1,5 +1,6 @@
 'use client';
 
+import { SuspensionControl } from './suspension-control';
 import Link from 'next/link';
 import {
   CheckCircle2,
@@ -282,6 +283,7 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
                           <div className={styles.issueBody}>
                             <p>รายการ #{issue.id} · {issueStatusLabel[issue.status]}</p>
                             <h2>{issue.subject}</h2>
+                            <SuspensionControl patient={{...issue,id:issue.patientId}} reload={load} />
                             <dl className={styles.issueReviewFacts}>
                               <div><dt>ประเภทปัญหา</dt><dd>{issue.category || 'ยังไม่ระบุ'}</dd></div>
                               <div><dt>เริ่มพบปัญหา</dt><dd>{issue.onset || 'ยังไม่ระบุ'}</dd></div>

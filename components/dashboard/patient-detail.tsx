@@ -1,5 +1,6 @@
 'use client';
 
+import { SuspensionControl } from './suspension-control';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, Clock3, ContactRound, MessageSquareWarning } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -36,6 +37,7 @@ export function PatientDetail({ patientId }: { patientId: string }) {
     <Link href="/dashboard/patients" className={styles.backLink}><ArrowLeft/>กลับไปรายชื่อผู้ป่วย</Link>
     {error && <div className={styles.error}>{error}</div>}
     {!data ? <div className={styles.loadingRows}><i/><i/><i/></div> : <>
+      <SuspensionControl patient={data.patient} reload={load} />
       <section className={styles.patientInfoPanel} aria-labelledby="patient-profile-title">
         <header className={styles.panelTitle}><span><ContactRound/></span><div><h2 id="patient-profile-title">ประวัติผู้ป่วยจาก LINE</h2><p>ข้อมูลที่ผู้ป่วยกรอกผ่านแบบฟอร์มประวัติ</p></div></header>
         <dl className={styles.patientInfoGrid}>

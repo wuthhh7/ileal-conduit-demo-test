@@ -1,3 +1,4 @@
+import { ensureSuspensions, suspensionFields } from '@/lib/suspension';
 import { isDashboardAuthorized } from '@/lib/dashboard-auth';
 import {
   ensureIssueAttachmentColumn,
@@ -10,11 +11,12 @@ export async function GET(request: Request) {
   if (!(await isDashboardAuthorized(request)))
     return Response.json({ error: 'unauthorized' }, { status: 401 });
   await Promise.all([
+    ensureSuspensions(),
     ensureIssueAttachmentColumn(),
     ensureIssueUrgencyData(),
   ]);
   const issues = await getD1()
-    .prepare(`select i.id, i.patient_id as "patientId", p.line_user_id as "lineUserId", p.display_name as "displayName", p.avatar_url as "avatarUrl",
+    .prepare(`select ${suspensionFields('p')}, i.id, i.patient_id as "patientId", p.line_user_id as "lineUserId", p.display_name as "displayName", p.avatar_url as "avatarUrl",
     p.age as "patientAge", p.phone as "patientPhone", p.procedure as "patientProcedure", p.discharge_date as "patientDischargeDate",
     i.subject, i.category, i.detail, i.onset, i.urgency, i.status, i.reply_text as "replyText", i.image_data as "imageData",
     i.created_at as "createdAt", i.replied_at as "repliedAt"

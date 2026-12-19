@@ -6,7 +6,9 @@ import styles from './suspension.module.css';
 export function SuspensionControl({
   patient,
   reload,
+  compact = false,
 }: {
+  compact?: boolean;
   patient: Pick<Patient, 'id' | 'displayName' | 'suspension'>;
   reload: () => Promise<void>;
 }) {
@@ -18,24 +20,27 @@ export function SuspensionControl({
   const blocked = !!state?.active;
   const title = blocked ? 'ปลดระงับ' : 'ระงับการส่งข้อความ';
   const [version, setVersion] = useState(0);
+  const details = blocked && (
+    <div>
+      <strong>
+        ระงับอยู่ ·{' '}
+        {state?.until
+          ? 'ถึง ' +
+            new Date(state.until).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' }) +
+            ' น. (ไทย)'
+          : 'จนกว่าจะปลด'}
+      </strong>
+      <p>{state?.reason}</p>
+    </div>
+  );
   return (
-    <div className={styles.panel}>
-      {blocked && (
-        <div>
-          <strong>
-            ระงับอยู่ ·{' '}
-            {state?.until
-              ? 'ถึง ' +
-                new Date(state.until).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' }) +
-                ' น. (ไทย)'
-              : 'จนกว่าจะปลด'}
-          </strong>
-          <p>{state?.reason}</p>
-        </div>
-      )}
+    <div className={compact ? styles.compact : styles.panel}>
+      {!compact && details}
       <button
         type="button"
-        className={styles.action}
+        className={styles.trigger}
+        aria-label={`${title} · ${patient.displayName}`}
+        aria-haspopup="dialog"
         data-restore={blocked}
         onClick={() => {
           setVersion(state?.version ?? 0);
@@ -45,7 +50,7 @@ export function SuspensionControl({
           dialog.current?.showModal();
         }}
       >
-        {title}
+        {blocked ? 'ปลดระงับ' : 'ระงับ'}
       </button>
       <dialog
         ref={dialog}
@@ -92,6 +97,7 @@ export function SuspensionControl({
           }}
         >
           <h2>{title}</h2>
+          {compact && details}
           <div>
             <b>{patient.displayName}</b>
             <br />

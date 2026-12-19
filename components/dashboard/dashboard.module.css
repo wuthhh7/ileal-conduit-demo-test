@@ -1348,7 +1348,7 @@
   background: var(--surface);
 }
 .issueTable {
-  min-width: 65rem;
+  min-width: 70rem;
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
@@ -1360,8 +1360,13 @@
   vertical-align: middle;
   border-bottom: 1px solid var(--line);
 }
+.issueNumber {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .issueTable th:nth-child(1) {
-  width: 6rem;
+  width: 11rem;
 }
 .issueTable th:nth-child(2) {
   width: 7rem;

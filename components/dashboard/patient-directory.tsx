@@ -1,5 +1,6 @@
 'use client';
 
+import { SuspensionControl } from './suspension-control';
 import Link from 'next/link';
 import {
   ChevronLeft,
@@ -132,7 +133,7 @@ export function PatientDirectory() {
                 </thead>
                 <tbody>
                   {visiblePatients.map((patient) => (
-                    <PatientRow key={patient.id} patient={patient} />
+                    <PatientRow reload={load} key={patient.id} patient={patient} />
                   ))}
                 </tbody>
               </table>
@@ -177,13 +178,16 @@ export function PatientDirectory() {
 
 function PatientRow({
   patient,
+  reload,
 }: {
+  reload: () => Promise<void>;
   patient: Patient & { latestIssueAt: string | null; issueCount: number };
 }) {
   return (
     <tr>
       <th scope="row" aria-label={`ผู้ป่วย ${patient.displayName}`}>
         <div className={styles.tablePatient}>
+          <SuspensionControl compact patient={patient} reload={reload} />
           <PatientAvatar
             name={patient.displayName}
             avatarUrl={patient.avatarUrl}

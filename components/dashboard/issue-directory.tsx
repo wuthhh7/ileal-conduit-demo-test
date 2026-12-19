@@ -242,7 +242,12 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
               {visibleIssues.map((issue) => (
                 <Fragment key={issue.id}>
                   <tr id={`issue-${issue.id}`} className={styles.issueListRow}>
-                    <td>#{issue.id}</td>
+                    <td>
+                      <div className={styles.issueNumber}>
+                        <SuspensionControl compact patient={{ id: issue.patientId, displayName: issue.displayName, suspension: issue.suspension }} reload={load} />
+                        <span>#{issue.id}</span>
+                      </div>
+                    </td>
                     <td>
                       <span className={`${styles.tableBadge} ${styles[issue.urgency]}`}>
                         {urgencyLabel[issue.urgency]}
@@ -283,7 +288,6 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
                           <div className={styles.issueBody}>
                             <p>รายการ #{issue.id} · {issueStatusLabel[issue.status]}</p>
                             <h2>{issue.subject}</h2>
-                            <SuspensionControl patient={{...issue,id:issue.patientId}} reload={load} />
                             <dl className={styles.issueReviewFacts}>
                               <div><dt>ประเภทปัญหา</dt><dd>{issue.category || 'ยังไม่ระบุ'}</dd></div>
                               <div><dt>เริ่มพบปัญหา</dt><dd>{issue.onset || 'ยังไม่ระบุ'}</dd></div>

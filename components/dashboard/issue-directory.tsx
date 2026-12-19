@@ -225,7 +225,8 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
           <i />
         </div>
       ) : visibleIssues.length ? (
-        <div className={styles.issueTableWrap} role="region" aria-label={pageCopy.title} tabIndex={0}>
+        <div className={styles.issueFrame}>
+        <section className={styles.issueTableWrap} role="region" aria-label={pageCopy.title} tabIndex={0}>
           <table className={styles.issueTable}>
             <thead>
               <tr>
@@ -244,7 +245,9 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
                   <tr id={`issue-${issue.id}`} className={styles.issueListRow}>
                     <td>
                       <div className={styles.issueNumber}>
-                        <SuspensionControl compact patient={{ id: issue.patientId, displayName: issue.displayName, suspension: issue.suspension }} reload={load} />
+                        <div className={styles.patientAction}>
+                          <SuspensionControl compact patient={{ id: issue.patientId, displayName: issue.displayName, suspension: issue.suspension }} reload={load} />
+                        </div>
                         <span>#{issue.id}</span>
                       </div>
                     </td>
@@ -359,6 +362,7 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
               ))}
             </tbody>
           </table>
+        </section>
         </div>
       ) : (
         <div className={styles.empty}>

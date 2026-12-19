@@ -37,9 +37,13 @@ export function PatientDetail({ patientId }: { patientId: string }) {
     <Link href="/dashboard/patients" className={styles.backLink}><ArrowLeft/>กลับไปรายชื่อผู้ป่วย</Link>
     {error && <div className={styles.error}>{error}</div>}
     {!data ? <div className={styles.loadingRows}><i/><i/><i/></div> : <>
-      <SuspensionControl patient={data.patient} reload={load} />
+
       <section className={styles.patientInfoPanel} aria-labelledby="patient-profile-title">
-        <header className={styles.panelTitle}><span><ContactRound/></span><div><h2 id="patient-profile-title">ประวัติผู้ป่วยจาก LINE</h2><p>ข้อมูลที่ผู้ป่วยกรอกผ่านแบบฟอร์มประวัติ</p></div></header>
+        <header className={styles.panelTitle}>
+          <div className={styles.patientAction}>
+            <SuspensionControl compact patient={data.patient} reload={load} />
+          </div>
+          <span><ContactRound/></span><div><h2 id="patient-profile-title">ประวัติผู้ป่วยจาก LINE</h2><p>ข้อมูลที่ผู้ป่วยกรอกผ่านแบบฟอร์มประวัติ</p></div></header>
         <dl className={styles.patientInfoGrid}>
           <div><dt>ชื่อ–นามสกุล</dt><dd>{data.patient.displayName || 'ยังไม่ได้กรอก'}</dd></div>
           <div><dt>อายุ</dt><dd>{data.patient.age ? `${data.patient.age} ปี` : 'ยังไม่ได้กรอก'}</dd></div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { SuspensionControl } from './suspension-control';
 import Link from 'next/link';
 import {
   CartesianGrid,
@@ -464,9 +465,16 @@ export function DashboardAnalytics() {
               <div className={styles.attentionList}>
                 {attention.length ? (
                   attention.map((issue) => (
+                    <div className={styles.attentionRow} key={issue.id}>
+                      <div className={styles.patientAction}>
+                        <SuspensionControl compact patient={{
+                          id: issue.patientId, displayName: issue.displayName,
+                          suspension: patients.find((p) => p.id === issue.patientId)?.suspension,
+                        }} reload={load} />
+                      </div>
                     <Link
                       href={`/dashboard/issues/unanswered#issue-${issue.id}`}
-                      key={issue.id}
+
                     >
                       <PatientAvatar
                         name={issue.displayName}
@@ -483,6 +491,7 @@ export function DashboardAnalytics() {
                         {urgencyLabel[issue.urgency]}
                       </span>
                     </Link>
+                    </div>
                   ))
                 ) : (
                   <div className={styles.compactEmpty}>
@@ -564,6 +573,9 @@ export function DashboardAnalytics() {
                           aria-label={`ผู้ป่วย ${patient.displayName}`}
                         >
                           <div className={styles.tablePatient}>
+                            <div className={styles.patientAction}>
+                              <SuspensionControl compact patient={patient} reload={load} />
+                            </div>
                             <PatientAvatar
                               name={patient.displayName}
                               avatarUrl={patient.avatarUrl}

@@ -248,43 +248,10 @@ export function DashboardAnalytics() {
   return (
     <DashboardShell
       title="แดชบอร์ด"
-      description="ภาพรวมปัญหาที่ผู้ป่วยแจ้งและสถานะการตอบกลับของพยาบาล"
+      description="การรับชมวิดีโอของผู้ป่วยและการติดตามเรื่องที่แจ้ง"
       onRefresh={load}
     >
       {error && <div className={styles.error}>{error}</div>}
-      <section
-        className={styles.dashboardKpis}
-        aria-label="สรุปปัญหาและการตอบกลับ"
-      >
-        <Kpi
-          icon={<Tickets />}
-          label="ปัญหาทั้งหมด"
-          value={issues.length}
-          note={`จากผู้ป่วย ${reportingPatients} ราย`}
-        />
-        <Kpi
-          icon={<CheckCircle2 />}
-          label="ตอบกลับแล้ว"
-          value={answered}
-          note="ส่งคำตอบเข้า LINE แล้ว"
-          tone="success"
-        />
-        <Kpi
-          icon={<Clock3 />}
-          label="ยังไม่ตอบกลับ"
-          value={unanswered}
-          note="รอพยาบาลตอบกลับ"
-          tone="warning"
-        />
-        <Kpi
-          icon={<CircleAlert />}
-          label="เรื่องเร่งด่วน"
-          value={urgent}
-          note="ยังรอคำตอบ"
-          tone="danger"
-        />
-      </section>
-
       {loading && !data ? (
         <div className={styles.loadingRows}>
           <i />
@@ -293,111 +260,6 @@ export function DashboardAnalytics() {
         </div>
       ) : (
         <>
-          <section className={styles.dashboardMainGrid}>
-            <article className={`${styles.dashboardCard} ${styles.trendCard}`}>
-              <header>
-                <div>
-                  <h2>แนวโน้มปัญหาที่แจ้งเข้ามา</h2>
-                  <small>{RANGE_TITLES[issueChartRange]}</small>
-                </div>
-                <ChartRangeControl
-                  value={issueChartRange}
-                  onChange={setIssueChartRange}
-                  label="เลือกช่วงเวลาของกราฟปัญหา"
-                />
-              </header>
-              <ChartTotals
-                series={ISSUE_CHART_SERIES}
-                totals={issueRangeTotals}
-                unit="เรื่อง"
-              />
-              <ComparisonBarChart
-                data={issueSeries}
-                series={ISSUE_CHART_SERIES}
-                ariaLabel={`กราฟแท่งจำนวนปัญหาตามระดับความสำคัญ ${RANGE_TITLES[issueChartRange]}`}
-              />
-            </article>
-
-            <article
-              className={`${styles.dashboardCard} ${styles.attentionCard}`}
-            >
-              <header>
-                <div>
-                  <small>เรียงตามความสำคัญ</small>
-                  <h2>เรื่องที่รอคำตอบ</h2>
-                </div>
-                <Link href="/dashboard/issues/unanswered">
-                  ดูทั้งหมด
-                  <ArrowRight />
-                </Link>
-              </header>
-              <div className={styles.attentionList}>
-                {attention.length ? (
-                  attention.map((issue) => (
-                    <Link
-                      href={`/dashboard/issues/unanswered#issue-${issue.id}`}
-                      key={issue.id}
-                    >
-                      <PatientAvatar
-                        name={issue.displayName}
-                        avatarUrl={issue.avatarUrl}
-                        className={styles.miniAvatar}
-                      />
-                      <div>
-                        <b>{issue.subject}</b>
-                        <small>{issue.displayName}</small>
-                      </div>
-                      <span
-                        className={`${styles.tableBadge} ${styles[issue.urgency]}`}
-                      >
-                        {urgencyLabel[issue.urgency]}
-                      </span>
-                    </Link>
-                  ))
-                ) : (
-                  <div className={styles.compactEmpty}>
-                    <ShieldCheck />
-                    ไม่มีเรื่องที่รอคำตอบ
-                  </div>
-                )}
-              </div>
-            </article>
-
-            <article className={`${styles.dashboardCard} ${styles.statusCard}`}>
-              <header>
-                <div>
-                  <small>ปัญหาทั้งหมด</small>
-                  <h2>ระดับความเร่งด่วน</h2>
-                </div>
-              </header>
-              <div className={styles.donutLayout}>
-                <div
-                  className={styles.donutChart}
-                  style={{ background: donut }}
-                >
-                  <span>
-                    <b>{issues.length}</b>
-                    <small>เรื่อง</small>
-                  </span>
-                </div>
-                <div className={styles.donutLegend}>
-                  <span>
-                    <i className={styles.legendGreen} />
-                    ปกติ <b>{greenCount}</b>
-                  </span>
-                  <span>
-                    <i className={styles.legendYellow} />
-                    เฝ้าระวัง <b>{yellowCount}</b>
-                  </span>
-                  <span>
-                    <i className={styles.legendRed} />
-                    เร่งด่วน <b>{redCount}</b>
-                  </span>
-                </div>
-              </div>
-            </article>
-          </section>
-
           <section
             className={`${styles.dashboardCard} ${styles.contentInsights}`}
           >
@@ -526,6 +388,144 @@ export function DashboardAnalytics() {
             <footer className={styles.contentTrackingNote}>
               สถิติรายวันเริ่มเก็บตั้งแต่เปิดใช้ฟีเจอร์นี้ · ยอดเล่นทั้งหมดอ้างอิงจากคลิปที่มีอยู่ในระบบ
             </footer>
+          </section>
+
+          <section
+            className={styles.dashboardKpis}
+            aria-label="สรุปปัญหาและการตอบกลับ"
+          >
+            <Kpi
+              icon={<Tickets />}
+              label="ปัญหาทั้งหมด"
+              value={issues.length}
+              note={`จากผู้ป่วย ${reportingPatients} ราย`}
+            />
+            <Kpi
+              icon={<CheckCircle2 />}
+              label="ตอบกลับแล้ว"
+              value={answered}
+              note="ส่งคำตอบเข้า LINE แล้ว"
+              tone="success"
+            />
+            <Kpi
+              icon={<Clock3 />}
+              label="ยังไม่ตอบกลับ"
+              value={unanswered}
+              note="รอพยาบาลตอบกลับ"
+              tone="warning"
+            />
+            <Kpi
+              icon={<CircleAlert />}
+              label="เรื่องเร่งด่วน"
+              value={urgent}
+              note="ยังรอคำตอบ"
+              tone="danger"
+            />
+          </section>
+
+          <section className={styles.dashboardMainGrid}>
+            <article className={`${styles.dashboardCard} ${styles.trendCard}`}>
+              <header>
+                <div>
+                  <h2>แนวโน้มปัญหาที่แจ้งเข้ามา</h2>
+                  <small>{RANGE_TITLES[issueChartRange]}</small>
+                </div>
+                <ChartRangeControl
+                  value={issueChartRange}
+                  onChange={setIssueChartRange}
+                  label="เลือกช่วงเวลาของกราฟปัญหา"
+                />
+              </header>
+              <ChartTotals
+                series={ISSUE_CHART_SERIES}
+                totals={issueRangeTotals}
+                unit="เรื่อง"
+              />
+              <ComparisonBarChart
+                data={issueSeries}
+                series={ISSUE_CHART_SERIES}
+                ariaLabel={`กราฟแท่งจำนวนปัญหาตามระดับความสำคัญ ${RANGE_TITLES[issueChartRange]}`}
+              />
+            </article>
+
+            <article
+              className={`${styles.dashboardCard} ${styles.attentionCard}`}
+            >
+              <header>
+                <div>
+                  <small>เรียงตามความสำคัญ</small>
+                  <h2>เรื่องที่รอคำตอบ</h2>
+                </div>
+                <Link href="/dashboard/issues/unanswered">
+                  ดูทั้งหมด
+                  <ArrowRight />
+                </Link>
+              </header>
+              <div className={styles.attentionList}>
+                {attention.length ? (
+                  attention.map((issue) => (
+                    <Link
+                      href={`/dashboard/issues/unanswered#issue-${issue.id}`}
+                      key={issue.id}
+                    >
+                      <PatientAvatar
+                        name={issue.displayName}
+                        avatarUrl={issue.avatarUrl}
+                        className={styles.miniAvatar}
+                      />
+                      <div>
+                        <b>{issue.subject}</b>
+                        <small>{issue.displayName}</small>
+                      </div>
+                      <span
+                        className={`${styles.tableBadge} ${styles[issue.urgency]}`}
+                      >
+                        {urgencyLabel[issue.urgency]}
+                      </span>
+                    </Link>
+                  ))
+                ) : (
+                  <div className={styles.compactEmpty}>
+                    <ShieldCheck />
+                    ไม่มีเรื่องที่รอคำตอบ
+                  </div>
+                )}
+              </div>
+            </article>
+
+            <article className={`${styles.dashboardCard} ${styles.statusCard}`}>
+              <header>
+                <div>
+                  <small>ปัญหาทั้งหมด</small>
+                  <h2>ระดับความเร่งด่วน</h2>
+                </div>
+              </header>
+              <div className={styles.donutLayout}>
+                <div
+                  className={styles.donutChart}
+                  style={{ background: donut }}
+                >
+                  <span>
+                    <b>{issues.length}</b>
+                    <small>เรื่อง</small>
+                  </span>
+                </div>
+                <div className={styles.donutLegend}>
+                  <span>
+                    <i className={styles.legendGreen} />
+                    ปกติ <b>{greenCount}</b>
+                  </span>
+                  <span>
+                    <i className={styles.legendYellow} />
+                    เฝ้าระวัง <b>{yellowCount}</b>
+                  </span>
+                  <span>
+                    <i className={styles.legendRed} />
+                    เร่งด่วน <b>{redCount}</b>
+                  </span>
+                </div>
+              </div>
+            </article>
           </section>
 
           <section

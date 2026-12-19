@@ -49,11 +49,38 @@ export function PatientDetail({ patientId }: { patientId: string }) {
       <section className={styles.issueHistoryPanel}>
         <header className={styles.panelTitle}><span><MessageSquareWarning/></span><div><small>เรียงจากล่าสุด</small><h2>ประวัติการแจ้งปัญหา ({data.issues.length} ครั้ง)</h2></div></header>
         {data.issues.length ? <div className={styles.issueHistoryList}>{data.issues.map((issue) => <article key={issue.id} className={styles.issueHistoryItem}>
-          <div className={styles.issueHistoryHeader}><div><span className={`${styles.tableBadge} ${styles[issue.urgency]}`}>{urgencyLabel[issue.urgency]}</span><small>{issue.category}</small></div><time>{thaiDate(issue.createdAt)}</time></div>
-          <h3>{issue.subject}</h3><p>{issue.detail}</p>
-          {issue.imageData && <IssueAttachment src={issue.imageData} alt="รูปประกอบจากผู้ป่วย"/>}
-          {issue.onset && <small className={styles.issueHistoryOnset}><Clock3/>เริ่มพบ: {issue.onset}</small>}
-          {issue.status === 'answered' ? <div className={styles.issueHistoryReply}><b><CheckCircle2/>พยาบาลตอบกลับแล้ว</b><p>{issue.replyText}</p><time>{thaiDate(issue.repliedAt)} · ใช้เวลา {formatResponseMinutes(issue.responseMinutes)}</time></div> : <Link href={`/dashboard/issues/unanswered#issue-${issue.id}`} className={styles.issueHistoryPending}>{issueStatusLabel[issue.status]} — เปิดเรื่องเพื่อตอบกลับ</Link>}
+          <div className={styles.issueHistoryHeader}>
+            <div>
+              <strong>รายการ #{issue.id}</strong>
+              <span className={`${styles.tableBadge} ${styles[issue.urgency]}`}>{urgencyLabel[issue.urgency]}</span>
+              <small>{issue.category}</small>
+            </div>
+            <span className={`${styles.tableBadge} ${issue.status === 'answered' ? styles.green : styles.yellow}`}>
+              {issueStatusLabel[issue.status]}
+            </span>
+          </div>
+          <div className={styles.historyConversation}>
+            <section>
+              <h4><MessageSquareWarning size={18}/>ผู้ป่วยแจ้ง</h4>
+              <time>{thaiDate(issue.createdAt)}</time>
+              <h3>{issue.subject}</h3>
+              {issue.detail?.trim() && issue.detail.trim() !== issue.subject.trim() && <p>{issue.detail}</p>}
+              {issue.onset && <small className={styles.issueHistoryOnset}><Clock3 size={16}/>เริ่มพบปัญหา {issue.onset}</small>}
+              {issue.imageData && <IssueAttachment src={issue.imageData} alt="รูปประกอบจากผู้ป่วย"/>}
+            </section>
+            {issue.status === 'answered' ? (
+              <section className={styles.issueHistoryReply}>
+                <h4><CheckCircle2 size={18}/>คำตอบจากพยาบาล</h4>
+                <time>{thaiDate(issue.repliedAt)} · ใช้เวลาตอบ {formatResponseMinutes(issue.responseMinutes)}</time>
+                <p>{issue.replyText || 'ไม่มีข้อความตอบกลับในประวัติ'}</p>
+              </section>
+            ) : (
+              <section>
+                <h4>รอคำตอบจากพยาบาล</h4>
+                <Link href={`/dashboard/issues/unanswered#issue-${issue.id}`} className={styles.issueHistoryPending}>เปิดรายการเพื่อตอบกลับ →</Link>
+              </section>
+            )}
+          </div>
         </article>)}</div> : <div className={styles.emptySmall}>ผู้ป่วยรายนี้ยังไม่เคยแจ้งปัญหา</div>}
       </section>
     </>}

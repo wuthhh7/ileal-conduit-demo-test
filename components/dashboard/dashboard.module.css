@@ -242,8 +242,8 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  min-height: 116px;
-  padding: 24px 32px;
+  min-height: 96px;
+  padding: 18px 32px;
 }
 .headerIdentity {
   display: flex;
@@ -256,7 +256,7 @@
   min-width: 0;
 }
 .header h1 {
-  font-size: 1.875rem;
+  font-size: 1.625rem;
   font-weight: 750;
   letter-spacing: -0.035em;
 }
@@ -300,7 +300,7 @@
   animation: spin 700ms linear infinite;
 }
 .content {
-  max-width: 1560px;
+  max-width: 1400px;
   margin-inline: auto;
   padding: 0 32px 48px;
   animation: surfaceEnter 340ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -363,8 +363,15 @@
   animation: surfaceEnter 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .dashboardKpis article {
-  background: color-mix(in srgb, #6a8cff 10%, var(--surface));
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--accent-wash);
 }
+.dashboardKpis article > div > span { font-size: 0.9375rem; }
+.dashboardKpis .kpiValue b { font-size: 1.875rem; }
+.dashboardKpis article > div > small { margin-top: 4px; }
+.content .dashboardCard > header h2 { font-size: 1.125rem; }
+.content .dashboardCard > header { padding: 14px 18px; }
 .dashboardKpis article.dashboardKpi_success {
   background: var(--normal-wash);
 }
@@ -623,7 +630,7 @@
   height: 300px;
 }
 .lineChartCompact .rechartsChart {
-  height: 248px;
+  height: 216px;
 }
 .chartReadingNote {
   margin: 12px 8px 0;
@@ -780,7 +787,7 @@
   background: #d55757;
 }
 .contentInsights {
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 .contentInsightsBody {
   display: grid;
@@ -821,10 +828,10 @@
 }
 .contentMetricStrip b {
   display: inline-block;
-  margin: 8px 8px 0 0;
+  margin: 4px 8px 0 0;
   color: var(--ink);
   font-family: var(--font-inter), sans-serif;
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   font-weight: 650;
   line-height: 1.2;
 }
@@ -1213,7 +1220,40 @@
   font-size: 1.25rem;
   font-weight: 600;
 }
-.issueHistoryItem > p {
+.historyConversation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.historyConversation > section {
+  margin: 0;
+  padding: 16px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.historyConversation > section:first-child {
+  background: var(--surface-muted);
+}
+.historyConversation h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.historyConversation time {
+  display: block;
+  font-size: 0.875rem;
+  margin: 4px 0 10px;
+  color: var(--secondary-ink);
+}
+.issueHistoryItem h3 { overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  .historyConversation { grid-template-columns: minmax(0, 1fr); }
+}
+.historyConversation p {
   font-size: 1rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1324,12 +1364,8 @@
 }
 .queueSummary a:first-child,
 .issueTable .processing {
-  background: color-mix(in srgb, #538bff 13%, var(--surface));
-  color: #2457ad;
-}
-.app[data-theme='dark'] .queueSummary a:first-child,
-.app[data-theme='dark'] .processing {
-  color: #a1c8ff;
+  background: var(--watch-wash);
+  color: var(--watch);
 }
 .queueSummary a[aria-current] {
   border-color: currentColor;
@@ -1372,7 +1408,7 @@
 }
 .issueTable th:nth-child(6) { width: 9.5rem; }
 .issueTable th:nth-child(7) { width: 9.5rem; }
-.issueTable thead th { background: #21395e; color: #fff; }
+.issueTable thead th { background: #165e54; color: #fff; }
 .issueListRow td:first-child { font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
 .issueTable th {
   background: var(--surface-muted);
@@ -2371,6 +2407,33 @@
 .feedbackList p {
   margin-top: 10px;
 }
+.app[data-motion='on'] .sidebarNote b::before {
+  animation: updatePulse 2s ease-out infinite;
+}
+@keyframes updatePulse {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--normal) 50%, transparent); }
+  to { box-shadow: 0 0 0 9px transparent; }
+}
+.motionSwitch {
+  margin-left: auto;
+  width: 36px;
+  flex: none;
+  padding: 3px;
+  border-radius: 20px;
+  background: var(--secondary-ink);
+}
+.motionSwitch::before {
+  content: '';
+  display: block;
+  background: white;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transition: transform 240ms ease;
+}
+.app[data-motion='on'] .motionSwitch { background: #13766b; }
+.app[data-motion='on'] .motionSwitch::before { transform: translateX(16px); }
+.app[data-motion='on'] .issueHistoryItem { animation: surfaceEnter 450ms ease-out backwards; }
 .app[data-motion='off'] *,
 .app[data-motion='off'] *::before,
 .app[data-motion='off'] *::after {

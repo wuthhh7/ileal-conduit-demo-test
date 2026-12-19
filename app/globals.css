@@ -1808,9 +1808,9 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-motion='on'] *,
-  body[data-motion='on'] *::before,
-  body[data-motion='on'] *::after {
+  body[data-motion='on'] *:not(main[data-motion='on'] *),
+  body[data-motion='on'] *:not(main[data-motion='on'] *)::before,
+  body[data-motion='on'] *:not(main[data-motion='on'] *)::after {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;

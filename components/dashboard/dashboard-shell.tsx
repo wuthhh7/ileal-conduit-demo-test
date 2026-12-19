@@ -247,7 +247,8 @@ export function DashboardShell({
               try { localStorage.setItem('dashboard-motion', next); } catch { /* Session only. */ }
             }}>
             <Activity />
-            <span>การเคลื่อนไหว {motion === 'on' ? 'เปิด' : 'ปิด'}</span>
+            <span>การเคลื่อนไหว</span>
+            <span aria-hidden="true" className={styles.motionSwitch} />
           </button>
           <div className={styles.sidebarNote}>
             <b>อัปเดตอัตโนมัติ</b>

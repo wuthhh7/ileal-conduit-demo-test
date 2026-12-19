@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import {
   CheckCircle2,
+  Clock3,
   MessageCircleReply,
   Search,
   Send,
@@ -83,7 +84,7 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
         (categoryFilter === 'all' || issue.category === categoryFilter) &&
         (urgencyFilter === 'all' || issue.urgency === urgencyFilter) &&
         (!normalized ||
-          [issue.displayName, issue.subject, issue.category, issue.detail]
+          [`#${issue.id}`, issue.displayName, issue.subject, issue.category, issue.detail]
             .join(' ')
             .toLocaleLowerCase('th')
             .includes(normalized)),
@@ -127,7 +128,7 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
       setActiveIssue(null);
       notify({
         title: 'ตอบกลับแล้ว',
-        message: `ส่งคำตอบเรื่อง “${issue.subject}” เข้า LINE เรียบร้อย`,
+        message: `รายการ #${issue.id} · เสร็จสิ้น`,
         tone: 'success',
         href: '/dashboard/issues/answered',
       });
@@ -166,6 +167,16 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
       onRefresh={load}
     >
       {error && <div className={styles.error}>{error}</div>}
+      {!loading && (
+        <div className={styles.queueSummary}>
+          <Link href="/dashboard/issues/unanswered" aria-current={unanswered ? 'page' : undefined}>
+            <Clock3 /> กำลังดำเนินการ <b>{issues.filter(issue => issue.status !== 'answered').length}</b>
+          </Link>
+          <Link href="/dashboard/issues/answered" aria-current={!unanswered ? 'page' : undefined}>
+            <CheckCircle2 /> เสร็จสิ้น <b>{issues.filter(issue => issue.status === 'answered').length}</b>
+          </Link>
+        </div>
+      )}
       <div className={styles.issueToolbar}>
         <label>
           <Search aria-hidden="true" />
@@ -173,7 +184,7 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
             aria-label="ค้นหาเรื่องที่ผู้ป่วยแจ้ง"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="ค้นหาชื่อผู้ป่วย หัวข้อ หรือรายละเอียด..."
+            placeholder="ค้นหาเลขรายการ ชื่อผู้ป่วย หรือหัวข้อ..."
           />
         </label>
         <label className={styles.selectFilter}>
@@ -217,10 +228,12 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
           <table className={styles.issueTable}>
             <thead>
               <tr>
+                <th scope="col">รายการ</th>
                 <th scope="col">ระดับ</th>
                 <th scope="col">ผู้ป่วย</th>
                 <th scope="col">เรื่องที่แจ้ง</th>
                 <th scope="col">วันที่</th>
+                <th scope="col">สถานะ</th>
                 <th scope="col">ตรวจสอบ</th>
               </tr>
             </thead>
@@ -228,6 +241,7 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
               {visibleIssues.map((issue) => (
                 <Fragment key={issue.id}>
                   <tr id={`issue-${issue.id}`} className={styles.issueListRow}>
+                    <td>#{issue.id}</td>
                     <td>
                       <span className={`${styles.tableBadge} ${styles[issue.urgency]}`}>
                         {urgencyLabel[issue.urgency]}
@@ -248,6 +262,7 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
                       <small>{issue.category}</small>
                     </td>
                     <td><time dateTime={issue.createdAt}>{thaiDate(issue.createdAt)}</time></td>
+                    <td><span className={`${styles.tableBadge} ${unanswered ? styles.processing : styles.green}`}>{issueStatusLabel[issue.status]}</span></td>
                     <td>
                       <button
                         type="button"
@@ -262,10 +277,10 @@ export function IssueDirectory({ view }: { view: 'unanswered' | 'answered' }) {
                   </tr>
                   {activeIssue === issue.id && (
                     <tr id={`issue-details-${issue.id}`} className={styles.issueExpandedRow}>
-                      <td colSpan={5}>
+                      <td colSpan={7}>
                         <div className={styles.issueReviewContext}>
                           <div className={styles.issueBody}>
-                            <p>{issueStatusLabel[issue.status]} · เรื่อง #{issue.id}</p>
+                            <p>รายการ #{issue.id} · {issueStatusLabel[issue.status]}</p>
                             <h2>{issue.subject}</h2>
                             <dl className={styles.issueReviewFacts}>
                               <div><dt>ประเภทปัญหา</dt><dd>{issue.category || 'ยังไม่ระบุ'}</dd></div>

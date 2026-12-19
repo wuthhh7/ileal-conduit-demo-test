@@ -362,6 +362,18 @@
   box-shadow: var(--shadow);
   animation: surfaceEnter 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+.dashboardKpis article {
+  background: color-mix(in srgb, #6a8cff 10%, var(--surface));
+}
+.dashboardKpis article.dashboardKpi_success {
+  background: var(--normal-wash);
+}
+.dashboardKpis article.dashboardKpi_warning {
+  background: var(--watch-wash);
+}
+.dashboardKpis article.dashboardKpi_danger {
+  background: var(--urgent-wash);
+}
 .dashboardKpis article:nth-child(2) {
   animation-delay: 40ms;
 }
@@ -1294,6 +1306,39 @@
   color: var(--secondary-ink);
   font-size: 0.9375rem;
 }
+.queueSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.queueSummary a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--normal-wash);
+  color: var(--normal);
+}
+.queueSummary a:first-child,
+.issueTable .processing {
+  background: color-mix(in srgb, #538bff 13%, var(--surface));
+  color: #2457ad;
+}
+.app[data-theme='dark'] .queueSummary a:first-child,
+.app[data-theme='dark'] .processing {
+  color: #a1c8ff;
+}
+.queueSummary a[aria-current] {
+  border-color: currentColor;
+}
+.queueSummary b {
+  margin-left: 12px;
+  font-size: 1.4rem;
+}
+.queueSummary svg { width: 20px; }
 .issueTableWrap {
   overflow-x: auto;
   border: 1px solid var(--line);
@@ -1301,7 +1346,7 @@
   background: var(--surface);
 }
 .issueTable {
-  min-width: 760px;
+  min-width: 65rem;
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
@@ -1314,17 +1359,21 @@
   border-bottom: 1px solid var(--line);
 }
 .issueTable th:nth-child(1) {
-  width: max(6.5rem, 10%);
+  width: 6rem;
 }
 .issueTable th:nth-child(2) {
-  width: 25%;
+  width: 7rem;
 }
-.issueTable th:nth-child(4) {
-  width: max(10rem, 17%);
+.issueTable th:nth-child(3) {
+  width: 21%;
 }
 .issueTable th:nth-child(5) {
-  width: max(9rem, 13%);
+  width: 10.5rem;
 }
+.issueTable th:nth-child(6) { width: 9.5rem; }
+.issueTable th:nth-child(7) { width: 9.5rem; }
+.issueTable thead th { background: #21395e; color: #fff; }
+.issueListRow td:first-child { font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
 .issueTable th {
   background: var(--surface-muted);
   color: var(--secondary-ink);
@@ -1337,7 +1386,7 @@
 .issueListRow:last-child > td {
   border-bottom: 0;
 }
-.issueListRow td:nth-child(3) {
+.issueListRow td:nth-child(4) {
   overflow-wrap: anywhere;
 }
 .issueListRow td > small {
@@ -2322,6 +2371,35 @@
 .feedbackList p {
   margin-top: 10px;
 }
+.app[data-motion='off'] *,
+.app[data-motion='off'] *::before,
+.app[data-motion='off'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.app[data-motion='on'] .content > *,
+.app[data-motion='on'] .issueReviewContext,
+.app[data-motion='on'] .issueListRow,
+.app[data-motion='on'] .patientTable tbody tr {
+  animation: surfaceEnter 480ms ease-out backwards;
+}
+.app[data-motion='on'] .issueListRow:nth-child(2),
+.app[data-motion='on'] .content > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.app[data-motion='on'] .issueListRow:nth-child(3),
+.app[data-motion='on'] .content > :nth-child(3) {
+  animation-delay: 130ms;
+}
+.dashboardKpis article, .queueSummary a, .issueReviewButton {
+  transition: translate 180ms ease, box-shadow 180ms ease;
+}
+@media (hover: hover) {
+  .dashboardKpis article:hover, .queueSummary a:hover, .issueReviewButton:hover {
+    translate: 0 -3px;
+    box-shadow: 0 6px 14px rgb(15 57 76 / 12%);
+  }
+}
 @keyframes surfaceEnter {
   from {
     opacity: 0;
@@ -2725,9 +2803,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .app *,
-  .app *::before,
-  .app *::after,
+  .app:not([data-motion='on']) *,
+  .app:not([data-motion='on']) *::before,
+  .app:not([data-motion='on']) *::after,
   .loginPage * {
     animation: none !important;
     transition: none !important;

@@ -2,7 +2,6 @@ import type { Urgency } from './triage';
 
 const menuHint = 'แตะ “เมนูบริการ” ด้านล่างของแชทเพื่อเลือกสิ่งที่ต้องการ';
 
-const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim();
 
 export function welcomeLineMessage() {
   return [
@@ -36,25 +35,12 @@ export function profileConfirmationLineMessage() {
   ].join('\n');
 }
 
-export function reportConfirmationLineMessage(
-  subject: string,
-  urgency: Urgency,
-) {
-  const urgencyText =
-    urgency === 'red' ? 'เร่งด่วน' : urgency === 'yellow' ? 'เฝ้าระวัง' : 'ปกติ';
-  return [
-    '📩 รับเรื่องแจ้งอาการแล้ว',
-    '',
-    `เรื่อง: ${oneLine(subject)}`,
-    `ระดับการติดตามเบื้องต้น: ${urgencyText}`,
-    '',
-    'พยาบาลจะตรวจสอบและตอบกลับในแชทนี้',
-    ...(urgency === 'red'
-      ? ['', 'หากมีอาการรุนแรงหรือฉุกเฉิน ให้ไปห้องฉุกเฉินหรือโทร 1669 ทันที']
-      : []),
-  ].join('\n');
+export function reportConfirmationLineMessage(id: string, urgency: Urgency) {
+  const receipt = `รายการ #${id} ส่งเรื่องแล้ว\nสถานะ กำลังดำเนินการ`;
+  return urgency === 'red'
+    ? `${receipt}\nหากมีอาการรุนแรงหรือฉุกเฉิน ให้ไปห้องฉุกเฉินหรือโทร 1669 ทันที`
+    : receipt;
 }
-
 export function symptomConfirmationLineMessage(
   urgency: Urgency,
   reply: string,
@@ -70,14 +56,6 @@ export function symptomConfirmationLineMessage(
   ].join('\n');
 }
 
-export function nurseReplyLineMessage(subject: string, reply: string) {
-  return [
-    '👩‍⚕️ ข้อความตอบกลับจากพยาบาล',
-    `เรื่อง: ${oneLine(subject)}`,
-    '',
-    'คำตอบ',
-    reply.trim(),
-    '',
-    'หากต้องการแจ้งอาการเพิ่มเติม ให้ใช้ “แจ้งอาการ” ในเมนูบริการด้านล่าง',
-  ].join('\n');
+export function nurseReplyLineMessage(id: string, reply: string) {
+  return `รายการ #${id} · เสร็จสิ้น\n${reply.trim()}`;
 }

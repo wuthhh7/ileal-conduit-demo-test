@@ -120,9 +120,9 @@ export const statusLabel: Record<string, string> = {
 };
 
 export const issueStatusLabel: Record<Issue['status'], string> = {
-  unanswered: 'รอคำตอบ',
-  in_progress: 'รอคำตอบ',
-  answered: 'ตอบกลับแล้ว',
+  unanswered: 'กำลังดำเนินการ',
+  in_progress: 'กำลังดำเนินการ',
+  answered: 'เสร็จสิ้น',
 };
 
 export function shortSymptom(value: string | null) {

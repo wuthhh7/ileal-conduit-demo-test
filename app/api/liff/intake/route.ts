@@ -224,9 +224,9 @@ export async function POST(request: Request) {
     ]);
     const urgency = classifyReport(category, onset, `${subject} ${detail}`);
     const summary = `แจ้งปัญหาผ่านแบบฟอร์ม\nหัวข้อ: ${subject}\nประเภท: ${category}\nเริ่มพบ: ${onset}\nรายละเอียด: ${detail}${attachment ? '\nรูปประกอบ: แนบแล้ว' : ''}`;
-    await db
+    const saved = await db
       .prepare(`insert into issues (patient_id, subject, category, detail, onset, urgency, status, image_data, created_at)
-      values (?, ?, ?, ?, ?, ?, 'unanswered', ?, ?)`)
+      values (?, ?, ?, ?, ?, ?, 'in_progress', ?, ?) returning id`)
       .bind(
         patient.id,
         subject.slice(0, 120),
@@ -237,7 +237,8 @@ export async function POST(request: Request) {
         attachment,
         patient.now,
       )
-      .run();
+      .first<{ id: string }>();
+    if (!saved) return Response.json({ error: 'บันทึกรายการไม่สำเร็จ' }, { status: 500 });
     await db
       .prepare(`update patients set urgency = ?, updated_at = ? where id = ?`)
       .bind(urgency, patient.now, patient.id)
@@ -248,16 +249,16 @@ export async function POST(request: Request) {
       )
       .bind(patient.id, summary, patient.now)
       .run();
-    const reply = reportConfirmationLineMessage(subject, urgency);
+    const reply = reportConfirmationLineMessage(saved.id, urgency);
     await db
       .prepare(
         `insert into messages (patient_id, role, body, reason, created_at) values (?, 'bot', ?, 'ยืนยันรับเรื่อง', ?)`,
       )
       .bind(patient.id, reply, patient.now)
       .run();
-    await pushToChat(lineProfile.userId, reply);
+    const notified = await pushToChat(lineProfile.userId, reply).catch(() => false);
     return Response.json({
-      message: 'ส่งเรื่องให้พยาบาลแล้ว กรุณารอคำตอบในแชท LINE',
+      message: notified ? reply : `${reply}\nส่งข้อความยืนยันเข้า LINE ไม่สำเร็จ กรุณาเก็บเลขรายการนี้ไว้`,
       urgency,
     });
   }

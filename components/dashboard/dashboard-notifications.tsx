@@ -92,7 +92,7 @@ export function DashboardNotificationProvider({
         if (knownIssueIds.current) {
           const newIssues = data.issues.filter(
             (issue) =>
-              issue.status === 'unanswered' &&
+              issue.status !== 'answered' &&
               !knownIssueIds.current?.has(issue.id),
           );
           if (newIssues.length === 1) {

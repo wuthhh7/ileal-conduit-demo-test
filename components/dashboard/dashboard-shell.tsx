@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Clapperboard,
+  Activity,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -72,6 +73,20 @@ export function DashboardShell({
   const sidebarRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [theme, setTheme] = useState<DashboardTheme>('light');
+  const [motion, setMotion] = useState('auto');
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => {
+      try {
+        const saved = localStorage.getItem('dashboard-motion');
+        if (saved === 'on' || saved === 'off') return setMotion(saved);
+      } catch { /* Use system settings. */ }
+      setMotion(preference.matches ? 'off' : 'on');
+    };
+    sync();
+    preference.addEventListener('change', sync);
+    return () => preference.removeEventListener('change', sync);
+  }, []);
   const [loggingOut, setLoggingOut] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const { notify } = useDashboardNotifications();
@@ -170,7 +185,7 @@ export function DashboardShell({
   }
 
   return (
-    <main className={styles.app} data-theme={theme} data-motion="on">
+    <main className={styles.app} data-theme={theme} data-motion={motion}>
       <a href="#dashboard-content" className={styles.skipLink}>
         ข้ามไปยังเนื้อหา
       </a>
@@ -225,6 +240,15 @@ export function DashboardShell({
           })}
         </nav>
         <div className={styles.sidebarFooter}>
+          <button type="button" className={styles.themeToggle} aria-pressed={motion === 'on'}
+            onClick={() => {
+              const next = motion === 'on' ? 'off' : 'on';
+              setMotion(next);
+              try { localStorage.setItem('dashboard-motion', next); } catch { /* Session only. */ }
+            }}>
+            <Activity />
+            <span>การเคลื่อนไหว {motion === 'on' ? 'เปิด' : 'ปิด'}</span>
+          </button>
           <div className={styles.sidebarNote}>
             <b>อัปเดตอัตโนมัติ</b>
             <span>ตรวจสอบข้อมูลใหม่ทุก 10 วินาที</span>

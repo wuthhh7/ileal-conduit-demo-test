@@ -1345,9 +1345,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *:not(main[data-motion='on'] *),
+  *:not(main[data-motion='on'] *)::before,
+  *:not(main[data-motion='on'] *)::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;

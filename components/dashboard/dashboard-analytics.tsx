@@ -147,15 +147,15 @@ export function DashboardAnalytics() {
   const issues = data?.issues || [];
   const answered = issues.filter((issue) => issue.status === 'answered').length;
   const unanswered = issues.filter(
-    (issue) => issue.status === 'unanswered',
+    (issue) => issue.status !== 'answered',
   ).length;
   const urgent = issues.filter(
-    (issue) => issue.status === 'unanswered' && issue.urgency === 'red',
+    (issue) => issue.status !== 'answered' && issue.urgency === 'red',
   ).length;
   const reportingPatients = new Set(issues.map((issue) => issue.patientId))
     .size;
   const attention = issues
-    .filter((issue) => issue.status === 'unanswered')
+    .filter((issue) => issue.status !== 'answered')
     .sort((a, b) => {
       const weight = { red: 3, yellow: 2, green: 1 };
       const score = (issue: typeof a) => weight[issue.urgency];

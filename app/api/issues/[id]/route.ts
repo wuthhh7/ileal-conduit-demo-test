@@ -27,7 +27,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!issue) return Response.json({ error: 'ไม่พบเรื่องนี้' }, { status: 404 });
   if (issue.status === 'answered') return Response.json({ error: 'เรื่องนี้ตอบกลับแล้ว' }, { status: 409 });
 
-  const lineMessage = nurseReplyLineMessage(issue.subject, reply);
+  const lineMessage = nurseReplyLineMessage(issue.id, reply);
   if (!(await pushLineReply(issue.lineUserId, lineMessage))) return Response.json({ error: 'ส่งข้อความเข้า LINE ไม่สำเร็จ เรื่องยังไม่ถูกปิด' }, { status: 502 });
 
   const now = new Date().toISOString();

@@ -187,7 +187,9 @@ function PatientRow({
     <tr>
       <th scope="row" aria-label={`ผู้ป่วย ${patient.displayName}`}>
         <div className={styles.tablePatient}>
-          <SuspensionControl compact patient={patient} reload={reload} />
+          <div className={styles.patientAction}>
+            <SuspensionControl compact patient={patient} reload={reload} />
+          </div>
           <PatientAvatar
             name={patient.displayName}
             avatarUrl={patient.avatarUrl}

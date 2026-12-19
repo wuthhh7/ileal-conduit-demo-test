@@ -2838,3 +2838,36 @@
     grid-column: 1 / -1;
   }
 }
+/* Anchor the action outside the scrollport. Keep its vertical position
+   aligned with the avatar via the flex container's static position. */
+@media (hover: hover) and (pointer: fine) {
+  .tablePanel {
+    position: relative;
+    margin-inline-start: 72px;
+  }
+  .app[data-motion='on'] .patientTable tbody tr {
+    animation: none;
+  }
+  .patientAction {
+    position: absolute;
+    inset-inline-end: 100%;
+    align-self: center;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: max-content;
+    padding: 8px 10px 8px 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .patientAction button[aria-haspopup='dialog'] {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .patientTable tr:is(:hover, :focus-within) .patientAction {
+    pointer-events: auto;
+  }
+  .patientTable tr:is(:hover, :focus-within) .patientAction button[aria-haspopup='dialog'] {
+    opacity: 1;
+  }
+}

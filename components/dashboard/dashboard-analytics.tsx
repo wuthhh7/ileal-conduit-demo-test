@@ -260,6 +260,32 @@ export function DashboardAnalytics() {
         </div>
       ) : (
         <>
+          <section className={`${styles.dashboardKpis} ${styles.contentKpis}`} aria-label="สรุปการใช้งานเนื้อหาผู้ป่วย">
+            <Kpi
+              icon={<BookOpen />}
+              label="เปิดคลังวิดีโอ"
+              value={selectedPageViews}
+              unit="ครั้ง"
+              note={RANGE_TITLES[contentChartRange]}
+            />
+            <Kpi
+              icon={<PlayCircle />}
+              label="เล่นวิดีโอ"
+              value={selectedVideoPlays}
+              unit="ครั้ง"
+              note={RANGE_TITLES[contentChartRange]}
+              tone="success"
+            />
+            <Kpi
+              icon={<PlayCircle />}
+              label="ยอดเล่นทั้งหมด"
+              value={contentAnalytics.videoPlays}
+              unit="ครั้ง"
+              note="ยอดสะสมของคลิปในระบบ"
+              tone="warning"
+            />
+          </section>
+
           <section
             className={`${styles.dashboardCard} ${styles.contentInsights}`}
           >
@@ -275,32 +301,6 @@ export function DashboardAnalytics() {
             </header>
             <div className={styles.contentInsightsBody}>
               <div className={styles.contentPulse}>
-                <div className={styles.contentMetricStrip}>
-                  <div>
-                    <span>
-                      <BookOpen />
-                      เปิดหน้าในช่วงนี้
-                    </span>
-                    <AnimatedNumber value={selectedPageViews} />
-                    <small>ครั้ง</small>
-                  </div>
-                  <div>
-                    <span>
-                      <PlayCircle />
-                      เล่นวิดีโอในช่วงนี้
-                    </span>
-                    <AnimatedNumber value={selectedVideoPlays} />
-                    <small>ครั้ง</small>
-                  </div>
-                  <div>
-                    <span>
-                      <PlayCircle />
-                      ยอดเล่นทั้งหมด
-                    </span>
-                    <AnimatedNumber value={contentAnalytics.videoPlays} />
-                    <small>ครั้ง</small>
-                  </div>
-                </div>
                 <div className={styles.contentChartHeader}>
                   <div>
                     <b>กิจกรรม {RANGE_TITLES[contentChartRange]}</b>
@@ -402,14 +402,14 @@ export function DashboardAnalytics() {
             />
             <Kpi
               icon={<CheckCircle2 />}
-              label="ตอบกลับแล้ว"
+              label="เสร็จสิ้น"
               value={answered}
               note="ส่งคำตอบเข้า LINE แล้ว"
               tone="success"
             />
             <Kpi
               icon={<Clock3 />}
-              label="ยังไม่ตอบกลับ"
+              label="กำลังดำเนินการ"
               value={unanswered}
               note="รอพยาบาลตอบกลับ"
               tone="warning"
@@ -824,12 +824,14 @@ function Kpi({
   label,
   value,
   note,
+  unit = 'เรื่อง',
   tone = '',
 }: {
   icon: React.ReactNode;
   label: string;
   value: number;
   note: string;
+  unit?: 'เรื่อง' | 'ครั้ง';
   tone?: 'success' | 'warning' | 'danger' | '';
 }) {
   return (
@@ -838,7 +840,7 @@ function Kpi({
         <span>{label}</span>
         <div className={styles.kpiValue}>
           <AnimatedNumber value={value} />
-          <span>เรื่อง</span>
+          <span>{unit}</span>
         </div>
         <small>{note}</small>
       </div>

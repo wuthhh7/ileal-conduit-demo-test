@@ -1007,7 +1007,7 @@
 .dashboardTable {
   width: 100%;
   border-collapse: collapse;
-  text-align: left;
+  text-align: center;
 }
 .patientTable thead,
 .dashboardTable thead {
@@ -1036,6 +1036,7 @@
 .tablePatient {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   min-width: 190px;
 }
@@ -1387,6 +1388,16 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+@media (min-width: 761px) {
+  .issueTable th,
+  .issueListRow > td {
+    text-align: center;
+  }
+  .issueNumber,
+  .issueListRow .issuePatientLink {
+    justify-content: center;
+  }
 }
 .issueTable th:nth-child(1) {
   width: 11rem;

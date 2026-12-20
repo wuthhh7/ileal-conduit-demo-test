@@ -2892,6 +2892,9 @@
    aligned with the avatar via the flex container's static position. */
 @media (hover: hover) and (pointer: fine) {
   .tablePanel,
+  .issueFrame,
+  .overviewTableCard,
+  .attentionCard,
   .patientInfoPanel {
     position: relative;
     margin-inline-start: 72px;
@@ -3140,9 +3143,6 @@
   .queueSummary svg {
     display: none;
   }
-  .issueFrame {
-    margin: 0;
-  }
   .issueTableWrap {
     border: 0;
     background: transparent;
@@ -3191,15 +3191,6 @@
     grid-column: 1/-1;
     color: var(--secondary-ink);
   }
-  .issueListRow .patientAction {
-    position: static;
-    width: auto;
-    padding: 0;
-    pointer-events: auto;
-  }
-  .issueListRow .patientAction button[aria-haspopup='dialog'] {
-    opacity: 1;
-  }
   .issueExpandedRow {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -3229,45 +3220,12 @@
     justify-self: stretch;
   }
 }
-@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
-  .issueTable th:first-child {
-    width: 9rem;
-  }
-  :is(.issueListRow, .attentionRow, .overviewTableCard) .patientAction {
-    position: static;
-    width: auto;
-    padding: 0;
-    pointer-events: auto;
-  }
-  :is(.issueListRow, .attentionRow, .overviewTableCard)
-    .patientAction
-    button[aria-haspopup='dialog'] {
-    opacity: 1;
-  }
-  .attentionCard .attentionList {
-    padding-inline-start: 14px;
-  }
-  .attentionRow > a {
-    padding-inline-start: 8px;
-  }
-}
 @media (max-width: 760px), (max-height: 780px) {
   .app:has(.queuePanel) .toastViewport {
     visibility: hidden;
   }
 }
 @media (max-width: 760px) {
-  .app .attentionRow .patientAction,
-  .app .overviewTableCard .patientAction {
-    position: static;
-    width: auto;
-    pointer-events: auto;
-    padding: 0;
-  }
-  .app .attentionRow .patientAction button,
-  .app .overviewTableCard .patientAction button {
-    opacity: 1;
-  }
   .attentionRow > a {
     padding-inline: 0;
   }

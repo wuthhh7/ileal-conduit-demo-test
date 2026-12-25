@@ -72,14 +72,14 @@ export function PatientDetail({ patientId }: { patientId: string }) {
             <section>
               <h4><MessageSquareWarning size={18}/>ผู้ป่วยแจ้ง</h4>
               <time>{thaiDate(issue.createdAt)}</time>
-              <h3>{issue.subject}</h3>
-              {issue.detail?.trim() && issue.detail.trim() !== issue.subject.trim() && <p>{issue.detail}</p>}
+              <div className={styles.historyField}><span>ชื่อเรื่อง</span><h3>{issue.subject}</h3></div>
+              {issue.detail?.trim() && issue.detail.trim() !== issue.subject.trim() && <div className={styles.historyField}><span>รายละเอียด</span><p>{issue.detail}</p></div>}
               {issue.onset && <small className={styles.issueHistoryOnset}><Clock3 size={16}/>เริ่มพบปัญหา {issue.onset}</small>}
-              {issue.hasImage && <IssueAttachment src={`/api/issues/${issue.id}/image`} alt="รูปประกอบจากผู้ป่วย"/>}
+              {issue.hasImage && <div className={styles.historyField}><span>รูปภาพประกอบ</span><IssueAttachment src={`/api/issues/${issue.id}/image`} alt="รูปประกอบจากผู้ป่วย"/></div>}
             </section>
             {issue.status === 'answered' ? (
               <section className={styles.issueHistoryReply}>
-                <h4><CheckCircle2 size={18}/>คำตอบจากพยาบาล</h4>
+                <h4><CheckCircle2 size={18}/>คำแนะนำจากพยาบาล</h4>
                 <time>{thaiDate(issue.repliedAt)} · ใช้เวลาตอบ {formatResponseMinutes(issue.responseMinutes)}</time>
                 <p>{issue.replyText || 'ไม่มีข้อความตอบกลับในประวัติ'}</p>
               </section>

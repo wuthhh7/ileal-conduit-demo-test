@@ -252,7 +252,10 @@ function AdminVideoRow({ video, deleting, onDelete, onSaved, onUnauthorized }: {
       <label>รายละเอียด<textarea maxLength={500} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
       {error && <p role="alert">{error}</p>}
       <div><button type="submit" disabled={saving}>{saving ? 'กำลังบันทึก…' : 'บันทึก'}</button><button type="button" disabled={saving} onClick={() => { setTitle(video.title); setDescription(video.description || ''); setError(''); setEditing(false); }}>ยกเลิก</button></div>
-    </form> : <><h3>{video.title}</h3>{video.description && <p>{video.description}</p>}<div><span><Eye/>{video.views.toLocaleString('th-TH')} ครั้ง</span>{video.durationLabel && <span>{video.durationLabel}</span>}<span>{id ? 'YouTube' : 'วิดีโอ'}</span></div><button className={styles.videoEditButton} type="button" onClick={() => setEditing(true)} aria-label={`แก้ไขคลิป ${video.title}`}>แก้ไข</button></>}</div>
-    <button type="button" className={styles.videoDelete} onClick={onDelete} disabled={deleting} aria-label={`ลบคลิป ${video.title}`}><Trash2/>{deleting ? 'กำลังลบ…' : 'ลบ'}</button>
+    </form> : <><h3>{video.title}</h3>{video.description && <p>{video.description}</p>}<div><span><Eye/>{video.views.toLocaleString('th-TH')} ครั้ง</span>{video.durationLabel && <span>{video.durationLabel}</span>}<span>{id ? 'YouTube' : 'วิดีโอ'}</span></div></>}</div>
+    <div className={styles.videoRowActions}>
+      {!editing && <button className={styles.videoEditButton} type="button" onClick={() => setEditing(true)} aria-label={`แก้ไขคลิป ${video.title}`}>แก้ไข</button>}
+      <button type="button" className={styles.videoDelete} onClick={onDelete} disabled={deleting || editing} aria-label={`ลบคลิป ${video.title}`}><Trash2/>{deleting ? 'กำลังลบ…' : 'ลบ'}</button>
+    </div>
   </article>;
 }

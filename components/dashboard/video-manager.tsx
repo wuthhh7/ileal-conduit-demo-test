@@ -191,7 +191,7 @@ export function VideoManager() {
     }
   }
 
-  return <DashboardShell title="จัดการคลิปวิดีโอ" description="เพิ่มหรือลบคลิปสำหรับผู้ป่วย และติดตามยอดเปิดดู" onRefresh={load}>
+  return <DashboardShell title="จัดการคลิปวิดีโอ" description="เพิ่ม แก้ไข หรือลบคลิปสำหรับผู้ป่วย และติดตามยอดเปิดดู" onRefresh={load}>
     {error && <div className={styles.error}>{error}</div>}
     {notice && <div className={styles.videoNotice}>{notice}</div>}
     <section className={styles.videoSummary}>
@@ -218,19 +218,41 @@ export function VideoManager() {
       <section className={styles.videoListPanel}>
         <header><div><h2>คลิปที่แสดงใน LINE</h2><p>ยอดดูอัปเดตเมื่อผู้ป่วยเริ่มเล่นวิดีโอ</p></div><b>{videos.length} คลิป</b></header>
         {loading ? <div className={styles.loadingRows}><i/><i/><i/></div> : videos.length ? <div className={styles.videoAdminList}>
-          {videos.map((video) => <AdminVideoRow key={video.id} video={video} deleting={deletingId === video.id} onDelete={() => void removeVideo(video)}/>) }
+          {videos.map((video) => <AdminVideoRow key={video.id} video={video} deleting={deletingId === video.id} onDelete={() => void removeVideo(video)} onSaved={load} onUnauthorized={sync}/>) }
         </div> : <div className={styles.empty}><Clapperboard/><h2>ยังไม่มีคลิปวิดีโอ</h2><p>เพิ่มคลิปแรกจากแบบฟอร์มด้านข้าง</p></div>}
       </section>
     </section>
   </DashboardShell>;
 }
 
-function AdminVideoRow({ video, deleting, onDelete }: { video: VideoContent; deleting: boolean; onDelete: () => void }) {
+function AdminVideoRow({ video, deleting, onDelete, onSaved, onUnauthorized }: { video: VideoContent; deleting: boolean; onDelete: () => void; onSaved: () => Promise<boolean>; onUnauthorized: () => Promise<unknown> }) {
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(video.title);
+  const [description, setDescription] = useState(video.description || '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  async function save(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true); setError('');
+    try {
+      const response = await fetch(`/api/videos/${encodeURIComponent(video.id)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, description }) });
+      if (response.status === 401) { await onUnauthorized(); return; }
+      const result = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'บันทึกไม่สำเร็จ');
+      await onSaved(); setEditing(false);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'บันทึกไม่สำเร็จ'); }
+    finally { setSaving(false); }
+  }
   const id = youtubeId(video.videoUrl);
   const poster = video.posterUrl || (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '');
   return <article className={styles.videoAdminRow}>
     <div className={styles.videoAdminThumb}>{poster ? <Image src={poster} alt="" width={160} height={96} unoptimized/> : <Clapperboard/>}</div>
-    <div className={styles.videoAdminCopy}><h3>{video.title}</h3>{video.description && <p>{video.description}</p>}<div><span><Eye/>{video.views.toLocaleString('th-TH')} ครั้ง</span>{video.durationLabel && <span>{video.durationLabel}</span>}<span>{id ? 'YouTube' : 'วิดีโอ'}</span></div></div>
+    <div className={styles.videoAdminCopy}>{editing ? <form className={styles.videoEditForm} onSubmit={save}>
+      <label>ชื่อคลิป<input required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+      <label>รายละเอียด<textarea maxLength={500} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
+      {error && <p role="alert">{error}</p>}
+      <div><button type="submit" disabled={saving}>{saving ? 'กำลังบันทึก…' : 'บันทึก'}</button><button type="button" disabled={saving} onClick={() => { setTitle(video.title); setDescription(video.description || ''); setError(''); setEditing(false); }}>ยกเลิก</button></div>
+    </form> : <><h3>{video.title}</h3>{video.description && <p>{video.description}</p>}<div><span><Eye/>{video.views.toLocaleString('th-TH')} ครั้ง</span>{video.durationLabel && <span>{video.durationLabel}</span>}<span>{id ? 'YouTube' : 'วิดีโอ'}</span></div><button className={styles.videoEditButton} type="button" onClick={() => setEditing(true)} aria-label={`แก้ไขคลิป ${video.title}`}>แก้ไข</button></>}</div>
     <button type="button" className={styles.videoDelete} onClick={onDelete} disabled={deleting} aria-label={`ลบคลิป ${video.title}`}><Trash2/>{deleting ? 'กำลังลบ…' : 'ลบ'}</button>
   </article>;
 }

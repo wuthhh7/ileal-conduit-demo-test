@@ -61,9 +61,9 @@ const RANGE_TITLES: Record<ChartRange, string> = {
   monthly: '6 เดือนล่าสุด',
 };
 const ISSUE_CHART_SERIES: ChartSeries[] = [
-  { dataKey: 'primary', label: 'ปกติ', color: 'var(--normal)' },
-  { dataKey: 'secondary', label: 'เฝ้าระวัง', color: 'var(--watch)' },
-  { dataKey: 'tertiary', label: 'เร่งด่วน', color: 'var(--urgent)' },
+  { dataKey: 'primary', label: 'ปกติ', color: 'var(--graph-normal)' },
+  { dataKey: 'secondary', label: 'เฝ้าระวัง', color: 'var(--graph-watch)' },
+  { dataKey: 'tertiary', label: 'เร่งด่วน', color: 'var(--graph-urgent)' },
 ];
 const CONTENT_CHART_SERIES: ChartSeries[] = [
   { dataKey: 'primary', label: 'เปิดหน้าคลัง', color: 'var(--chart-primary)' },
@@ -200,7 +200,7 @@ export function DashboardAnalytics() {
   const greenPercent = issues.length ? (greenCount / issues.length) * 100 : 0;
   const yellowPercent = issues.length ? (yellowCount / issues.length) * 100 : 0;
   const donut = issues.length
-    ? `conic-gradient(var(--normal) 0 ${greenPercent}%, var(--watch) ${greenPercent}% ${greenPercent + yellowPercent}%, var(--urgent) ${greenPercent + yellowPercent}% 100%)`
+    ? `conic-gradient(var(--graph-normal) 0 ${greenPercent}%, var(--graph-watch) ${greenPercent}% ${greenPercent + yellowPercent}%, var(--graph-urgent) ${greenPercent + yellowPercent}% 100%)`
     : '#e8eef0';
   const contentAnalytics = data?.contentAnalytics || {
     pageViews: 0,

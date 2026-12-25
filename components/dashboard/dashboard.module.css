@@ -3391,3 +3391,15 @@
     gap: 8px;
   }
 }
+
+.app { --graph-normal: #69b699; --graph-watch: #e4b45e; --graph-urgent: #dc7d84; }
+.app[data-theme='dark'] { --graph-normal: #69b699; --graph-watch: #e4b45e; --graph-urgent: #dc7d84; }
+.legendGreen { background: var(--graph-normal); }
+.legendYellow { background: var(--graph-watch); }
+.legendRed { background: var(--graph-urgent); }
+.patientTable thead tr > :first-child, .dashboardTable thead tr > :first-child, .issueTable thead tr > :nth-child(3) { text-align: center; }
+.videoEditButton, .videoEditForm button { margin-top: 10px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; color: var(--accent); background: var(--surface); cursor: pointer; }
+.videoEditForm { display: grid; gap: 10px; width: 100%; }
+.videoEditForm label { display: grid; gap: 4px; color: var(--ink); }
+.videoEditForm input, .videoEditForm textarea { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.videoEditForm button + button { margin-left: 8px; }

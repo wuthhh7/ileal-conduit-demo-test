@@ -72,8 +72,8 @@ export function PatientDetail({ patientId }: { patientId: string }) {
             <section>
               <h4><MessageSquareWarning size={18}/>ผู้ป่วยแจ้ง</h4>
               <time>{thaiDate(issue.createdAt)}</time>
-              <div className={styles.historyField}><span>ชื่อเรื่อง</span><h3>{issue.subject}</h3></div>
-              {issue.detail?.trim() && issue.detail.trim() !== issue.subject.trim() && <div className={styles.historyField}><span>รายละเอียด</span><p>{issue.detail}</p></div>}
+              <div className={`${styles.historyField} ${styles.historyFieldInline}`}><span>ชื่อเรื่อง :</span><h3>{issue.subject}</h3></div>
+              {issue.detail?.trim() && issue.detail.trim() !== issue.subject.trim() && <div className={`${styles.historyField} ${styles.historyFieldInline}`}><span>รายละเอียด :</span><p>{issue.detail}</p></div>}
               {issue.onset && <small className={styles.issueHistoryOnset}><Clock3 size={16}/>เริ่มพบปัญหา {issue.onset}</small>}
               {issue.hasImage && <div className={styles.historyField}><span>รูปภาพประกอบ</span><IssueAttachment src={`/api/issues/${issue.id}/image`} alt="รูปประกอบจากผู้ป่วย"/></div>}
             </section>

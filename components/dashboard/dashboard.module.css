@@ -1247,14 +1247,17 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.historyField { margin-top: 12px; }
+.historyField { margin-top: 8px; }
 .historyField > span { display: block; margin-bottom: 4px; color: var(--secondary-ink); font-size: 0.875rem; font-weight: 600; }
 .historyField h3 { margin: 0; font-size: 1rem; }
+.historyFieldInline { display: flex; align-items: baseline; gap: 6px; }
+.historyFieldInline > span { flex-shrink: 0; margin: 0; }
+.historyFieldInline > p, .historyFieldInline > h3 { min-width: 0; margin: 0; }
 .issueHistoryOnset {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 8px;
   color: var(--secondary-ink);
 }
 .issueHistoryReply,

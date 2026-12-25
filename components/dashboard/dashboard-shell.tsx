@@ -29,6 +29,12 @@ import styles from './dashboard.module.css';
 const nav = [
   { href: '/dashboard/analytics', label: 'แดชบอร์ด', icon: LayoutDashboard },
   {
+    href: '/dashboard/videos',
+    label: 'จัดการคลิปวิดีโอ',
+    icon: Clapperboard,
+    group: 'เนื้อหา',
+  },
+  {
     href: '/dashboard/patients',
     label: 'ผู้ป่วยทั้งหมด',
     icon: Users,
@@ -45,12 +51,6 @@ const nav = [
     label: 'ประวัติการแจ้งปัญหา',
     icon: MessageSquareCheck,
     group: 'ปัญหา',
-  },
-  {
-    href: '/dashboard/videos',
-    label: 'จัดการคลิปวิดีโอ',
-    icon: Clapperboard,
-    group: 'เนื้อหา',
   },
 ];
 type DashboardTheme = 'light' | 'dark';

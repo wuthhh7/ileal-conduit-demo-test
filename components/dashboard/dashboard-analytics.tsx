@@ -4,9 +4,9 @@ import { SuspensionControl } from './suspension-control';
 import Link from 'next/link';
 import {
   CartesianGrid,
-  BarChart,
   Bar,
-  LabelList,
+  ComposedChart,
+  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -61,9 +61,9 @@ const RANGE_TITLES: Record<ChartRange, string> = {
   monthly: '6 เดือนล่าสุด',
 };
 const ISSUE_CHART_SERIES: ChartSeries[] = [
-  { dataKey: 'primary', label: 'ปกติ', color: '#55a985' },
-  { dataKey: 'secondary', label: 'เฝ้าระวัง', color: '#d99a28' },
-  { dataKey: 'tertiary', label: 'เร่งด่วน', color: '#d55757' },
+  { dataKey: 'primary', label: 'ปกติ', color: 'var(--normal)' },
+  { dataKey: 'secondary', label: 'เฝ้าระวัง', color: 'var(--watch)' },
+  { dataKey: 'tertiary', label: 'เร่งด่วน', color: 'var(--urgent)' },
 ];
 const CONTENT_CHART_SERIES: ChartSeries[] = [
   { dataKey: 'primary', label: 'เปิดหน้าคลัง', color: 'var(--chart-primary)' },
@@ -170,7 +170,7 @@ export function DashboardAnalytics() {
   for (const issue of issues) {
     const group = byPatient.get(issue.patientId);
     if (group) group.push(issue);
-    else byPatient.set(issue.patientId,[issue]);
+    else byPatient.set(issue.patientId, [issue]);
   }
   const latestPatients = patients
     .map((patient) => {
@@ -200,7 +200,7 @@ export function DashboardAnalytics() {
   const greenPercent = issues.length ? (greenCount / issues.length) * 100 : 0;
   const yellowPercent = issues.length ? (yellowCount / issues.length) * 100 : 0;
   const donut = issues.length
-    ? `conic-gradient(#55a985 0 ${greenPercent}%, #d99a28 ${greenPercent}% ${greenPercent + yellowPercent}%, #d55757 ${greenPercent + yellowPercent}% 100%)`
+    ? `conic-gradient(var(--normal) 0 ${greenPercent}%, var(--watch) ${greenPercent}% ${greenPercent + yellowPercent}%, var(--urgent) ${greenPercent + yellowPercent}% 100%)`
     : '#e8eef0';
   const contentAnalytics = data?.contentAnalytics || {
     pageViews: 0,
@@ -253,7 +253,7 @@ export function DashboardAnalytics() {
   return (
     <DashboardShell
       title="แดชบอร์ด"
-      description="เรื่องที่รอคำตอบและการใช้งานคลังวิดีโอ"
+      description="การรับชมวิดีโอและเรื่องที่รอคำตอบ"
       onRefresh={load}
     >
       {error && <div className={styles.error}>{error}</div>}
@@ -266,6 +266,132 @@ export function DashboardAnalytics() {
       ) : (
         <>
           <section
+            className={`${styles.dashboardCard} ${styles.contentInsights}`}
+          >
+            <header>
+              <div>
+                <h2>การรับชมวิดีโอ</h2>
+                <p>{RANGE_TITLES[contentChartRange]} · ผ่าน LINE</p>
+              </div>
+              <div className={styles.videoTools}>
+                <ChartRangeControl
+                  value={contentChartRange}
+                  onChange={setContentChartRange}
+                  label="เลือกช่วงเวลาของกราฟเนื้อหา"
+                />
+                <Link href="/dashboard/videos">
+                  จัดการคลิป
+                  <ArrowRight />
+                </Link>
+              </div>
+            </header>
+            <section
+              className={`${styles.dashboardKpis} ${styles.contentKpis}`}
+              aria-label="สรุปการใช้งานเนื้อหาผู้ป่วย"
+            >
+              <Kpi
+                icon={<PlayCircle />}
+                label="กดเล่นวิดีโอ"
+                value={selectedVideoPlays}
+                unit="ครั้ง"
+                note={RANGE_TITLES[contentChartRange]}
+              />
+              <Kpi
+                icon={<BookOpen />}
+                label="เปิดคลังวิดีโอ"
+                value={selectedPageViews}
+                unit="ครั้ง"
+                note={RANGE_TITLES[contentChartRange]}
+              />
+              <Kpi
+                icon={<PlayCircle />}
+                label="ยอดเล่นสะสม"
+                value={contentAnalytics.videoPlays}
+                unit="ครั้ง"
+                note="ทุกช่วงเวลา"
+              />
+            </section>
+
+            <div className={styles.contentInsightsBody}>
+              <div className={styles.contentPulse}>
+                <div className={styles.contentChartHeader}>
+                  <h3>แนวโน้มการรับชม</h3>
+                  <div className={styles.lineKey}>
+                    <span>เล่นวิดีโอ</span>
+                    <span>เปิดคลัง</span>
+                  </div>
+                </div>
+                <ActivityChart
+                  data={contentSeries}
+                  series={CONTENT_CHART_SERIES}
+                  ariaLabel={`กราฟเส้นการเปิดหน้าคลังเนื้อหาและการเล่นวิดีโอ ${RANGE_TITLES[contentChartRange]}`}
+                  tone="content"
+                  compact
+                />
+              </div>
+
+              <aside className={styles.popularVideos}>
+                <header>
+                  <div>
+                    <h3>คลิปยอดนิยม</h3>
+                    <p>เรียงตามยอดเล่นสะสม</p>
+                  </div>
+                  <span>{contentAnalytics.topVideos.length} คลิป</span>
+                </header>
+                {contentAnalytics.topVideos.length ? (
+                  <div className={styles.popularVideoList}>
+                    {contentAnalytics.topVideos.map((video, index) => (
+                      <article key={video.id}>
+                        <span className={styles.videoRank}>{index + 1}</span>
+                        <div
+                          className={styles.popularVideoThumb}
+                          style={
+                            video.posterUrl
+                              ? {
+                                  backgroundImage: `url("${video.posterUrl.replaceAll('"', '%22')}")`,
+                                }
+                              : undefined
+                          }
+                        >
+                          {!video.posterUrl && <Clapperboard />}
+                        </div>
+                        <div className={styles.popularVideoCopy}>
+                          <div>
+                            <b>{video.title}</b>
+                            <small>{video.durationLabel || 'วิดีโอ'}</small>
+                          </div>
+                          <div className={styles.videoReach}>
+                            <i>
+                              <span
+                                style={{
+                                  width: `${(video.views / topVideoMax) * 100}%`,
+                                }}
+                              />
+                            </i>
+                            <strong>
+                              <Eye />
+                              {video.views.toLocaleString('th-TH')} ครั้ง
+                            </strong>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <div className={styles.contentEmpty}>
+                    <Clapperboard />
+                    <span>ยังไม่มีคลิปในคลัง</span>
+                  </div>
+                )}
+              </aside>
+            </div>
+            <footer className={styles.contentTrackingNote}>
+              ยอดเล่นนับรวมการดูซ้ำ · ยอดสะสมและอันดับอ้างอิงคลิปที่อยู่ในคลังปัจจุบัน
+            </footer>
+          </section>
+
+          <h2 className={styles.issueHeading}>การแจ้งปัญหา</h2>
+          <section
             className={styles.dashboardKpis}
             aria-label="สรุปปัญหาและการตอบกลับ"
           >
@@ -277,16 +403,16 @@ export function DashboardAnalytics() {
             />
             <Kpi
               icon={<CheckCircle2 />}
-              label="เสร็จสิ้น"
+              label="ตอบแล้ว"
               value={answered}
               note="ส่งคำตอบเข้า LINE แล้ว"
               tone="success"
             />
             <Kpi
               icon={<Clock3 />}
-              label="กำลังดำเนินการ"
+              label="รอคำตอบ"
               value={unanswered}
-              note="รอพยาบาลตอบกลับ"
+              note="รวมเรื่องเร่งด่วน"
               tone="warning"
             />
             <Kpi
@@ -316,7 +442,7 @@ export function DashboardAnalytics() {
                 totals={issueRangeTotals}
                 unit="เรื่อง"
               />
-              <ComparisonBarChart
+              <ActivityChart
                 data={issueSeries}
                 series={ISSUE_CHART_SERIES}
                 ariaLabel={`กราฟแท่งจำนวนปัญหาตามระดับความสำคัญ ${RANGE_TITLES[issueChartRange]}`}
@@ -341,30 +467,36 @@ export function DashboardAnalytics() {
                   attention.map((issue) => (
                     <div className={styles.attentionRow} key={issue.id}>
                       <div className={styles.patientAction}>
-                        <SuspensionControl compact patient={{
-                          id: issue.patientId, displayName: issue.displayName,
-                          suspension: patients.find((p) => p.id === issue.patientId)?.suspension,
-                        }} reload={load} />
+                        <SuspensionControl
+                          compact
+                          patient={{
+                            id: issue.patientId,
+                            displayName: issue.displayName,
+                            suspension: patients.find(
+                              (p) => p.id === issue.patientId,
+                            )?.suspension,
+                          }}
+                          reload={load}
+                        />
                       </div>
-                    <Link
-                      href={`/dashboard/issues/unanswered#issue-${issue.id}`}
-
-                    >
-                      <PatientAvatar
-                        name={issue.displayName}
-                        avatarUrl={issue.avatarUrl}
-                        className={styles.miniAvatar}
-                      />
-                      <div>
-                        <b>{issue.subject}</b>
-                        <small>{issue.displayName}</small>
-                      </div>
-                      <span
-                        className={`${styles.tableBadge} ${styles[issue.urgency]}`}
+                      <Link
+                        href={`/dashboard/issues/unanswered#issue-${issue.id}`}
                       >
-                        {urgencyLabel[issue.urgency]}
-                      </span>
-                    </Link>
+                        <PatientAvatar
+                          name={issue.displayName}
+                          avatarUrl={issue.avatarUrl}
+                          className={styles.miniAvatar}
+                        />
+                        <div>
+                          <b>{issue.subject}</b>
+                          <small>{issue.displayName}</small>
+                        </div>
+                        <span
+                          className={`${styles.tableBadge} ${styles[issue.urgency]}`}
+                        >
+                          {urgencyLabel[issue.urgency]}
+                        </span>
+                      </Link>
                     </div>
                   ))
                 ) : (
@@ -448,7 +580,11 @@ export function DashboardAnalytics() {
                         >
                           <div className={styles.tablePatient}>
                             <div className={styles.patientAction}>
-                              <SuspensionControl compact patient={patient} reload={load} />
+                              <SuspensionControl
+                                compact
+                                patient={patient}
+                                reload={load}
+                              />
                             </div>
                             <PatientAvatar
                               name={patient.displayName}
@@ -486,136 +622,6 @@ export function DashboardAnalytics() {
               <div className={styles.compactEmpty}>ยังไม่มีผู้ป่วยแจ้งปัญหา</div>
             )}
           </section>
-          <section className={`${styles.dashboardKpis} ${styles.contentKpis}`} aria-label="สรุปการใช้งานเนื้อหาผู้ป่วย">
-            <Kpi
-              icon={<BookOpen />}
-              label="เปิดคลังวิดีโอ"
-              value={selectedPageViews}
-              unit="ครั้ง"
-              note={RANGE_TITLES[contentChartRange]}
-            />
-            <Kpi
-              icon={<PlayCircle />}
-              label="เล่นวิดีโอ"
-              value={selectedVideoPlays}
-              unit="ครั้ง"
-              note={RANGE_TITLES[contentChartRange]}
-              tone="success"
-            />
-            <Kpi
-              icon={<PlayCircle />}
-              label="ยอดเล่นทั้งหมด"
-              value={contentAnalytics.videoPlays}
-              unit="ครั้ง"
-              note="ยอดสะสมของคลิปในระบบ"
-              tone="warning"
-            />
-          </section>
-
-          <section
-            className={`${styles.dashboardCard} ${styles.contentInsights}`}
-          >
-            <header>
-              <div>
-                <h2>การใช้งานเนื้อหาผู้ป่วย</h2>
-                <p>ติดตามการเปิดคลังวิดีโอและการกดเล่นคลิปจาก LINE</p>
-              </div>
-              <Link href="/dashboard/videos">
-                จัดการคลิป
-                <ArrowRight />
-              </Link>
-            </header>
-            <div className={styles.contentInsightsBody}>
-              <div className={styles.contentPulse}>
-                <div className={styles.contentChartHeader}>
-                  <div>
-                    <b>กิจกรรม {RANGE_TITLES[contentChartRange]}</b>
-                    <small>เปรียบเทียบการเปิดหน้าคลังกับการเล่นวิดีโอ</small>
-                  </div>
-                  <ChartRangeControl
-                    value={contentChartRange}
-                    onChange={setContentChartRange}
-                    label="เลือกช่วงเวลาของกราฟเนื้อหา"
-                  />
-                </div>
-                <ChartTotals
-                  series={CONTENT_CHART_SERIES}
-                  totals={{
-                    primary: selectedPageViews,
-                    secondary: selectedVideoPlays,
-                    tertiary: 0,
-                  }}
-                  unit="ครั้ง"
-                />
-                <ComparisonBarChart
-                  data={contentSeries}
-                  series={CONTENT_CHART_SERIES}
-                  ariaLabel={`กราฟแท่งการเปิดหน้าคลังเนื้อหาและการเล่นวิดีโอ ${RANGE_TITLES[contentChartRange]}`}
-                  tone="content"
-                  compact
-                />
-              </div>
-
-              <aside className={styles.popularVideos}>
-                <header>
-                  <div>
-                    <h3>คลิปที่ได้รับความสนใจ</h3>
-                    <p>เรียงตามยอดเล่นสะสม</p>
-                  </div>
-                  <span>{contentAnalytics.topVideos.length} คลิป</span>
-                </header>
-                {contentAnalytics.topVideos.length ? (
-                  <div className={styles.popularVideoList}>
-                    {contentAnalytics.topVideos.map((video, index) => (
-                      <article key={video.id}>
-                        <span className={styles.videoRank}>{index + 1}</span>
-                        <div
-                          className={styles.popularVideoThumb}
-                          style={
-                            video.posterUrl
-                              ? {
-                                  backgroundImage: `url("${video.posterUrl.replaceAll('"', '%22')}")`,
-                                }
-                              : undefined
-                          }
-                        >
-                          {!video.posterUrl && <Clapperboard />}
-                        </div>
-                        <div className={styles.popularVideoCopy}>
-                          <div>
-                            <b>{video.title}</b>
-                            <small>{video.durationLabel || 'วิดีโอ'}</small>
-                          </div>
-                          <div className={styles.videoReach}>
-                            <i>
-                              <span
-                                style={{
-                                  width: `${Math.max(5, (video.views / topVideoMax) * 100)}%`,
-                                }}
-                              />
-                            </i>
-                            <strong>
-                              <Eye />
-                              {video.views} ครั้ง
-                            </strong>
-                          </div>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <div className={styles.contentEmpty}>
-                    <Clapperboard />
-                    <span>ยังไม่มีคลิปในคลัง</span>
-                  </div>
-                )}
-              </aside>
-            </div>
-            <footer className={styles.contentTrackingNote}>
-              สถิติรายวันเริ่มเก็บตั้งแต่เปิดใช้ฟีเจอร์นี้ · ยอดเล่นทั้งหมดอ้างอิงจากคลิปที่มีอยู่ในระบบ
-            </footer>
-          </section>
-
         </>
       )}
     </DashboardShell>
@@ -671,7 +677,7 @@ function ChartTotals({
   );
 }
 
-function ComparisonBarChart({
+function ActivityChart({
   data,
   series,
   ariaLabel,
@@ -685,11 +691,11 @@ function ComparisonBarChart({
   compact?: boolean;
 }) {
   const maxValue = Math.max(
-    ...data.flatMap((point) => [
-      point.primary,
-      point.secondary,
-      point.tertiary,
-    ]),
+    ...data.map((point) =>
+      tone === 'issues'
+        ? point.primary + point.secondary + point.tertiary
+        : Math.max(point.primary, point.secondary),
+    ),
     1,
   );
   const axisStep = Math.max(1, Math.ceil(maxValue / 4));
@@ -707,9 +713,9 @@ function ComparisonBarChart({
           minWidth={0}
           initialDimension={{ width: 700, height: compact ? 225 : 258 }}
         >
-          <BarChart
+          <ComposedChart
             data={data}
-            margin={{ top: 28, right: 8, left: -12, bottom: 4 }}
+            margin={{ top: 28, right: 8, left: 0, bottom: 4 }}
             barGap={3}
             barCategoryGap="22%"
             accessibilityLayer
@@ -720,7 +726,7 @@ function ComparisonBarChart({
               axisLine={false}
               tickLine={false}
               tickMargin={12}
-              minTickGap={8}
+              minTickGap={24}
               tick={{
                 fill: 'var(--chart-muted)',
                 fontSize: '0.8125rem',
@@ -730,7 +736,7 @@ function ComparisonBarChart({
             <YAxis
               axisLine={false}
               tickLine={false}
-              width={34}
+              width={44}
               allowDecimals={false}
               domain={[0, axisStep * 4]}
               ticks={axisTicks}
@@ -741,7 +747,11 @@ function ComparisonBarChart({
               }}
             />
             <Tooltip
-              cursor={{ fill: 'var(--chart-grid)', opacity: 0.35 }}
+              cursor={
+                tone === 'content'
+                  ? { stroke: 'var(--chart-muted)' }
+                  : { fill: 'var(--chart-grid)', opacity: 0.35 }
+              }
               content={
                 <ComparisonTooltip
                   series={series}
@@ -749,34 +759,40 @@ function ComparisonBarChart({
                 />
               }
             />
-            {series.map((item) => (
-              <Bar
-                key={item.dataKey}
-                dataKey={item.dataKey}
-                name={item.label}
-                fill={item.color}
-                radius={[4, 4, 0, 0]}
-                maxBarSize={28}
-                isAnimationActive={false}
-              >
-                <LabelList
-                  position="top"
-                  offset={7}
-                  fill="var(--chart-muted)"
-                  fontSize="0.8125rem"
-                  fontWeight={700}
-                  formatter={(value) =>
-                    Number(value) > 0 ? String(value) : ''
+            {series.map((item) =>
+              tone === 'content' ? (
+                <Line
+                  key={item.dataKey}
+                  dataKey={item.dataKey}
+                  name={item.label}
+                  stroke={item.color}
+                  strokeWidth={item.dataKey === 'secondary' ? 3 : 2}
+                  strokeDasharray={
+                    item.dataKey === 'primary' ? '6 5' : undefined
                   }
+                  dot={{ r: 4, fill: 'var(--surface)', strokeWidth: 2 }}
+                  isAnimationActive={false}
                 />
-              </Bar>
-            ))}
-          </BarChart>
+              ) : (
+                <Bar
+                  key={item.dataKey}
+                  dataKey={item.dataKey}
+                  name={item.label}
+                  fill={item.color}
+                  stackId="issues"
+                  stroke="var(--surface)"
+                  maxBarSize={42}
+                  isAnimationActive={false}
+                />
+              ),
+            )}
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
       <figcaption className={styles.chartReadingNote}>
-        {tone === 'issues' ? 'จำนวนปัญหา (เรื่อง)' : 'จำนวนกิจกรรม (ครั้ง)'} ·
-        แต่ละสีแสดงคนละประเภท · ไม่มีแท่ง = 0
+        {tone === 'issues'
+          ? 'ความสูงของแท่งแสดงจำนวนเรื่องรวมในแต่ละช่วง'
+          : 'จำนวนครั้งที่เปิดคลังและกดเล่นวิดีโอ'}
       </figcaption>
     </figure>
   );

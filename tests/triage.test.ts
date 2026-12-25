@@ -12,8 +12,8 @@ describe('existing triage policy regression (not clinical validation)', () => {
   ])('uses urinary category and onset %s', (onset, expected) => expect(classifyReport('ปัญหาปัสสาวะ', onset, '')).toBe(expected));
   it('keeps a short general question normal', () => expect(classifyReport('สอบถามทั่วไป', 'น้อยกว่า 1 ชั่วโมง', 'สอบถามอุปกรณ์')).toBe('green'));
   it('escalates prolonged reports according to current policy', () => expect(classifyReport('อื่นๆ', 'มากกว่า 1 วัน', '')).toBe('yellow'));
-  it('does not offer the surgical-wound category in the report form', () => {
-    expect(REPORT_CATEGORIES).not.toContain('แผลผ่าตัดผิดปกติ');
+  it('offers all four report categories', () => {
+    expect(REPORT_CATEGORIES).toEqual(['ลำไส้ผิดปกติ', 'ความผิดปกติของปัสสาวะ', 'ไข้สูง', 'แผลผ่าตัดผิดปกติ']);
   });
   it('asks for missing fields', () => expect(nextIntakeReply('symptom', {}, 'สอบถาม').nextField).toBe('duration'));
   it('interrupts intake for urgent signals', () => {

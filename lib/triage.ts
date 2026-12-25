@@ -4,6 +4,7 @@ export const REPORT_CATEGORIES = [
   'ลำไส้ผิดปกติ',
   'ความผิดปกติของปัสสาวะ',
   'ไข้สูง',
+  'แผลผ่าตัดผิดปกติ',
 ] as const;
 
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number];

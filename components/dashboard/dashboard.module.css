@@ -1036,7 +1036,7 @@
 .tablePatient {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 12px;
   min-width: 190px;
 }
@@ -1394,10 +1394,17 @@
   .issueListRow > td {
     text-align: center;
   }
-  .issueNumber,
-  .issueListRow .issuePatientLink {
+  .issueNumber {
     justify-content: center;
   }
+}
+.patientTable tr > :first-child,
+.dashboardTable tr > :first-child,
+.issueTable tr > :nth-child(3) {
+  text-align: left;
+}
+.issueListRow .issuePatientLink {
+  justify-content: flex-start;
 }
 .issueTable th:nth-child(1) {
   width: 11rem;

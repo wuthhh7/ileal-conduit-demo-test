@@ -1234,6 +1234,8 @@
   margin: 4px 0 10px;
   color: var(--secondary-ink);
 }
+.historyMeta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+.historyConversation .historyMeta time { margin: 0; }
 .issueHistoryItem h3 {
   overflow-wrap: anywhere;
 }

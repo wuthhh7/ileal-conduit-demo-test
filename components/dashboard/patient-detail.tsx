@@ -70,8 +70,8 @@ export function PatientDetail({ patientId }: { patientId: string }) {
           </div>
           <div className={styles.historyConversation}>
             <section>
-              <h4><MessageSquareWarning size={18}/>ผู้ป่วยแจ้ง</h4>
-              <time>{thaiDate(issue.createdAt)}</time>
+              <div className={styles.historyMeta}><h4><MessageSquareWarning size={18}/>ผู้ป่วยแจ้ง</h4>
+              <time>{thaiDate(issue.createdAt)}</time></div>
               <div className={`${styles.historyField} ${styles.historyFieldInline}`}><span>ชื่อเรื่อง :</span><h3>{issue.subject}</h3></div>
               {issue.detail?.trim() && issue.detail.trim() !== issue.subject.trim() && <div className={`${styles.historyField} ${styles.historyFieldInline}`}><span>รายละเอียด :</span><p>{issue.detail}</p></div>}
               {issue.onset && <small className={styles.issueHistoryOnset}><Clock3 size={16}/>เริ่มพบปัญหา {issue.onset}</small>}
@@ -79,8 +79,8 @@ export function PatientDetail({ patientId }: { patientId: string }) {
             </section>
             {issue.status === 'answered' ? (
               <section className={styles.issueHistoryReply}>
-                <h4><CheckCircle2 size={18}/>คำแนะนำจากพยาบาล</h4>
-                <time>{thaiDate(issue.repliedAt)} · ใช้เวลาตอบ {formatResponseMinutes(issue.responseMinutes)}</time>
+                <div className={styles.historyMeta}><h4><CheckCircle2 size={18}/>คำแนะนำจากพยาบาล</h4>
+                <time>{thaiDate(issue.repliedAt)} · ใช้เวลาตอบ {formatResponseMinutes(issue.responseMinutes)}</time></div>
                 <p>{issue.replyText || 'ไม่มีข้อความตอบกลับในประวัติ'}</p>
               </section>
             ) : (
